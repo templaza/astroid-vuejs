@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeMount, onUpdated, ref } from "vue";
+import { onBeforeMount, onUpdated, ref, inject } from "vue";
 import draggable from "vuedraggable";
 import LayoutGrid from "./LayoutGrid.vue";
 const emit = defineEmits(['edit:Element', 'select:Element', 'update:System', 'save:Sublayout']);
@@ -199,6 +199,15 @@ function _editElement(element) {
     emit('edit:Element', element);
 }
 
+// Only available where a Sub Layouts manager exists on the page
+const editSublayout = inject('editSublayout', null);
+function _editSublayout(element) {
+    const source = (element.params || []).find((param) => param.name === 'source');
+    if (source) {
+        editSublayout(source.value);
+    }
+}
+
 function elementState(element) {
     if (typeof element.state === 'undefined') {
         element.state = 0;
@@ -357,6 +366,9 @@ function selectLayout(element) {
                             </li>
                             <li class="nav-item" v-if="element.type !== `sublayout`">
                                 <a class="nav-link py-0 px-1" href="#" title="Edit Element" @click.prevent="_editElement(element)"><i class="fas fa-pencil-alt"></i></a>
+                            </li>
+                            <li class="nav-item" v-else-if="editSublayout !== null">
+                                <a class="nav-link py-0 px-1" href="#" title="Edit Sub-Layout" @click.prevent="_editSublayout(element)"><i class="fas fa-pencil-alt"></i></a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link py-0 px-1" href="#" title="Duplicate Element" @click.prevent="duplicateElement(element, index)"><i class="fas fa-copy"></i></a>

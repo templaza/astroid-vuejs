@@ -54,6 +54,33 @@ function pageActive(pgIndex, group = null) {
     }, 100);
 }
 
+// Open a sub-layout in the Sub Layouts editor from another page (e.g. Layout Builder)
+const sublayoutEdit = ref({ name: '', ts: 0 });
+function findSublayoutsPage() {
+    for (const fieldSet of astroid_config.astroid_content) {
+        for (const key of Object.keys(fieldSet.childs)) {
+            const found = fieldSet.childs[key].fields.some(field => field.input !== null && typeof field.input === 'object'
+                && field.input.type === 'astroidlayouts' && field.input.category === 'layouts');
+            if (found) {
+                return { page: fieldSet.name, group: key };
+            }
+        }
+    }
+    return null;
+}
+const sublayoutsPage = findSublayoutsPage();
+function editSublayout(name) {
+    if (sublayoutsPage === null || typeof name !== 'string' || name === '') {
+        return;
+    }
+    sublayoutEdit.value = { name: name, ts: Date.now() };
+    pageActive(sublayoutsPage.page, sublayoutsPage.group);
+}
+if (sublayoutsPage !== null) {
+    provide('sublayoutEdit', sublayoutEdit);
+    provide('editSublayout', editSublayout);
+}
+
 function updateColorMode(value) {
   theme.value = value;
   document.getElementById("astroid-html").setAttribute("data-bs-theme", value);

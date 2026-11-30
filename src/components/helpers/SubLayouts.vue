@@ -1,6 +1,6 @@
 <script setup>
 import axios from "axios";
-import {ref, reactive, onMounted, inject, onUpdated} from "vue";
+import {ref, reactive, onMounted, inject, onUpdated, watch} from "vue";
 import Layout from "./Layout.vue";
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
@@ -41,6 +41,25 @@ onUpdated(()=>{
     }
 })
 
+// Edit request coming from a sublayout element in the Layout Builder
+const sublayoutEdit = inject('sublayoutEdit', null);
+if (sublayoutEdit !== null) {
+    watch(sublayoutEdit, (request) => {
+        if (props.type !== 'layouts' || !request.name) {
+            return;
+        }
+        if (editItem.value) {
+            if (formInfo.name === request.name) {
+                return;
+            }
+            if (!confirm('You are editing another sub-layout. Unsaved changes will be lost. Do you want to continue?')) {
+                return;
+            }
+        }
+        editLayout(request.name);
+    });
+}
+
 function editLayout(filename = '') {
     if (filename !== '') {
         let url = constant.site_url+"administrator/index.php?option=com_ajax&astroid=getlayout&ts="+Date.now();
@@ -62,12 +81,24 @@ function editLayout(filename = '') {
         })
         .then((response) => {
             if (response.data.status === 'success') {
+                if (editItem.value) {
+                    // Editor is already open with another sub-layout, force it to reload
+                    reloadLayout.value = true;
+                    formInfo.default = false;
+                    files.value = null;
+                }
                 layout.value = response.data.data.data;
                 formInfo.title = response.data.data.title;
                 formInfo.desc = response.data.data.desc;
                 formInfo.thumbnail = response.data.data.thumbnail;
                 formInfo.name = filename;
                 editItem.value = true;
+            } else {
+                toast_msg.icon = 'fa-regular fa-face-sad-tear';
+                toast_msg.header = 'Sub-layout '+filename+' cannot be loaded.';
+                toast_msg.body = response.data.message;
+                toast_msg.color = 'red';
+                Toast.getOrCreateInstance(document.getElementById(props.field.input.id+`_saveLayoutToast`)).show();
             }
         })
         .catch((err) => {
