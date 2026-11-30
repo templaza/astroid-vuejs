@@ -29,6 +29,7 @@ import DynamicContent from "./DynamicContent.vue";
 import AstroidGetPro from "./AstroidGetPro.vue";
 import Regions from "./Regions.vue";
 import FromTo from "./FromTo.vue";
+import Tag from "./Tag.vue";
 
 const emit = defineEmits(['update:contentlayout', 'update:loadPreset', 'update:getPreset', 'update:subFormState', 'update:presetState', 'update:mainLayoutState']);
 const props = defineProps({
@@ -40,11 +41,12 @@ const props = defineProps({
     actSave: {type: Boolean, default: false}
 });
 const constant = inject('constant', {});
+const promotion = inject('promotion', {});
 
 onBeforeMount(()=>{
     if (props.field.input.type === `astroidtypography`) {
         if (props.scope[props.field.name] === '') {
-            props.scope[props.field.name] = new Object();
+            props.scope[props.field.name] = {};
         }
         if (typeof props.scope[props.field.name] === 'string' && isJsonString(props.scope[props.field.name])) {
             props.scope[props.field.name] = JSON.parse(props.scope[props.field.name]);
@@ -278,7 +280,10 @@ function removeDynamicField() {
     <div v-else-if="props.field.input.type === `astroidregions`" class="astroid-regions">
         <Regions v-model="props.scope[props.field.name]" :field="props.field" :layoutType="props.layoutType" />
     </div>
+    <div v-else-if="props.field.input.type === `astroidtag`" class="astroid-tag">
+        <Tag v-model="props.scope[props.field.name]" :field="props.field" />
+    </div>
     <div v-else-if="props.field.input.type === `astroidgetpro`" class="astroid-get-pro card alert alert-warning mb-0">
-        <AstroidGetPro :field="props.field" />
+        <AstroidGetPro :field="props.field" :promotion="promotion" />
     </div>
 </template>
