@@ -220,6 +220,7 @@ async function saveLayout(action = 'save') {
         }
     }
 
+    save_disabled.value = true;
     if (constant.cms_name === 'moodle') {
         let args = {
             theme: constant.template_name,
@@ -254,7 +255,6 @@ async function saveLayout(action = 'save') {
         }
         formData.append('template', constant.tpl_template_name);
         formData.append('type', props.type);
-        save_disabled.value = true;
 
         axios.post(url, formData, {
             headers: {
@@ -481,19 +481,18 @@ function checkAllList() {
                 <div class="row row-cols-auto g-2">
                     <div v-for="item in items">
                         <div class="btn-group position-relative">
-                            <button type="button" class="btn btn-sm btn-as" :class="{'btn-as-outline-primary': item.name === selected_layout, 'btn-as-light': item.name !== selected_layout}" @click.prevent="editLayout(item.name)"
+                            <button type="button" class="btn btn-sm btn-as" :class="{'btn-as-outline-primary': item.name === selected_layout, 'btn-as-light': item.name !== selected_layout}" :disabled="save_disabled" @click.prevent="editLayout(item.name)"
                                     v-html="(item.name === props.modelValue ? '<i class=\'fa-solid fa-star me-2 text-warning\'></i>' + item.title : item.title)
                                     + (typeof layouts[item.name] !== `undefined` && layouts[item.name].status !== `loaded` && layouts[item.name].status !== `first_load` ?
                                         (layouts[item.name].status === `updated` ?
                                             `<span class='position-absolute top-0 start-100 translate-middle badge border border-light rounded-circle bg-warning z-1 p-1 blink'><span class='visually-hidden'>unsaved layout</span></span>`
                                             : `<span class='position-absolute top-0 start-100 translate-middle badge border border-light rounded-circle bg-success z-1 p-1'><span class='visually-hidden'>saved layout</span></span>`)
                                         : ``)"></button>
-                            <button v-if="item.name !== props.modelValue" type="button" class="btn btn-sm" :class="{'btn-as-outline-primary': item.name === selected_layout, 'btn-as-light': item.name !== selected_layout}" @click.prevent="deleteLayout(item)" v-html="`<i class='fa-solid fa-times'></i>`"></button>
+                            <button v-if="item.name !== props.modelValue" type="button" class="btn btn-sm" :class="{'btn-as-outline-primary': item.name === selected_layout, 'btn-as-light': item.name !== selected_layout}" :disabled="save_disabled" @click.prevent="deleteLayout(item)" v-html="`<i class='fa-solid fa-times'></i>`"></button>
                         </div>
                     </div>
                     <div>
-                        <button v-if="items.length === 0 || utilities.isJsonString(props.modelValue)" type="button" class="btn btn-sm btn-as btn-as-primary" @click.prevent="saveLayout('save')" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>Save as Default`"></button>
-                        <button v-else type="button" class="btn btn-sm btn-as btn-as-primary" @click.prevent="editLayout()" v-html="`<i class='fa-solid fa-plus me-2'></i>` + language.TPL_ASTROID_NEW_LAYOUT"></button>
+                        <button type="button" class="btn btn-sm btn-as btn-as-primary" :disabled="save_disabled" @click.prevent="editLayout()" v-html="`<i class='fa-solid fa-plus me-2'></i>` + language.TPL_ASTROID_NEW_LAYOUT"></button>
                     </div>
                 </div>
             </div>
