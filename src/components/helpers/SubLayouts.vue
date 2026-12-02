@@ -92,6 +92,9 @@ function handleLayoutResponse(responseData, filename)
 }
 async function editLayout(filename = '') {
     if (filename !== '') {
+        if (editItem.value && selected_layout.value === '' && !confirm('You have not saved your current layout. Do you want to switch to ' + filename + '?')) {
+            return true;
+        }
         if (typeof layouts.value[filename] !== 'undefined' && utilities.isJsonString(layouts.value[filename].data)) {
             layout.value = layouts.value[filename].data;
             formInfo.title = layouts.value[filename].title;
