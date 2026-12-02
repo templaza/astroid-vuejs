@@ -33,7 +33,10 @@ const toast_msg = reactive({
     color:'darkviolet'
 });
 const save_disabled = ref(false);
-const files = ref(null);
+const thumbnailFiles = ref(null);
+const thumbnailInput = ref(null);
+const importFiles = ref(null);
+const importInput = ref(null);
 const checklist = ref([]);
 const ajaxloading = ref(false);
 
@@ -91,10 +94,11 @@ function handleLayoutResponse(responseData, filename)
     }
 }
 async function editLayout(filename = '') {
+    if (filename !== '' && editItem.value && selected_layout.value === '' && !confirm('You have not saved your current layout. Do you want to switch to ' + filename + '?')) {
+        return true;
+    }
+    resetThumbnailInput();
     if (filename !== '') {
-        if (editItem.value && selected_layout.value === '' && !confirm('You have not saved your current layout. Do you want to switch to ' + filename + '?')) {
-            return true;
-        }
         if (typeof layouts.value[filename] !== 'undefined' && utilities.isJsonString(layouts.value[filename].data)) {
             layout.value = layouts.value[filename].data;
             formInfo.title = layouts.value[filename].title;
@@ -170,8 +174,11 @@ function loadDefault() {
     });
 }
 
-function onFileChange(e) {
-    files.value = e.target.files || e.dataTransfer.files;
+function resetThumbnailInput() {
+    thumbnailFiles.value = null;
+    if (thumbnailInput.value) {
+        thumbnailInput.value.value = '';
+    }
 }
 function handleSaveResponse(responseData, action) {
     const toastAstroidMsg = document.getElementById(props.field.input.id+`_saveLayoutToast`);
@@ -247,8 +254,8 @@ async function saveLayout(action = 'save') {
         formData.append('data', layout.value);
         formData.append('thumbnail_old', formInfo.thumbnail);
         formData.append('default', formInfo.default);
-        if (files.value !== null && files.value.length) {
-            formData.append('thumbnail', files.value[0]);
+        if (thumbnailFiles.value !== null && thumbnailFiles.value.length) {
+            formData.append('thumbnail', thumbnailFiles.value[0]);
         }
         if (formInfo.name !== ``) {
             formData.append('name', formInfo.name);
@@ -276,7 +283,11 @@ function resetValues() {
     formInfo.name = '';
     formInfo.thumbnail = '';
     formInfo.default = false;
-    files.value = null;
+    resetThumbnailInput();
+    importFiles.value = null;
+    if (importInput.value) {
+        importInput.value.value = '';
+    }
 }
 
 function cancelLayout() {
@@ -343,11 +354,11 @@ async function deleteLayout(item = null) {
 }
 
 function importLayout() {
-    if (files.value === null || files.value.length === 0) {
+    if (importFiles.value === null || importFiles.value.length === 0) {
         alert('You have to select a JSON file to import.');
         return true;
     }
-    const file = files.value[0];
+    const file = importFiles.value[0];
     if (file.type !== 'application/json') {
         alert('You have to select a valid JSON file to import.');
         return true;
@@ -361,8 +372,11 @@ function importLayout() {
             formInfo.title = data.title || '';
             formInfo.desc = data.desc || '';
             formInfo.thumbnail = data.thumbnail || '';
-            files.value = null;
-            document.getElementById(props.field.input.id+`_importLayout_file`).value = '';
+            resetThumbnailInput();
+            importFiles.value = null;
+            if (importInput.value) {
+                importInput.value.value = '';
+            }
             document.getElementById(props.field.input.id+`_importLayout_close`).click();
         } catch (e) {
             alert('Invalid JSON file format.');
@@ -528,7 +542,7 @@ function checkAllList() {
                                 </div>
                                 <div class="mb-3">
                                     <label :for="props.field.input.id+`_saveLayout_thumbnail`" class="form-label">{{ language.TPL_ASTROID_SELECT_YOUR_THUMBNAIL }}</label>
-                                    <input class="form-control" type="file" @change="onFileChange" :id="props.field.input.id+`_saveLayout_thumbnail`">
+                                    <input class="form-control" type="file" ref="thumbnailInput" @change="thumbnailFiles = $event.target.files" :id="props.field.input.id+`_saveLayout_thumbnail`">
                                 </div>
                                 <div class="form-check" v-if="props.type === `article_layouts` && formInfo.name !== `default`">
                                     <input class="form-check-input" type="checkbox" v-model="formInfo.default" value="" :id="props.field.input.id+`_saveLayout_default`">
@@ -567,7 +581,7 @@ function checkAllList() {
                             <div>
                                 <div class="mb-3">
                                     <label :for="props.field.input.id+`_importLayout_file`" class="form-label">Click to select JSON file</label>
-                                    <input class="form-control" type="file" @change="onFileChange" :id="props.field.input.id+`_importLayout_file`">
+                                    <input class="form-control" type="file" ref="importInput" @change="importFiles = $event.target.files" :id="props.field.input.id+`_importLayout_file`">
                                 </div>
                             </div>
                         </div>
