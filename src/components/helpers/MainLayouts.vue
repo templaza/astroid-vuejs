@@ -146,7 +146,9 @@ async function editLayout(filename = '') {
                 return true;
             }
         }
-        resetThumbnailInput();
+        if (filename !== selected_layout.value) {
+            resetThumbnailInput();
+        }
         if (typeof layouts.value[filename] !== 'undefined' && utilities.isJsonString(layouts.value[filename].data)) {
             reloadLayout.value = true;
             layout.value = layouts.value[filename].data;
