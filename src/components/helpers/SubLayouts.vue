@@ -245,6 +245,9 @@ async function saveLayout(action = 'save') {
         }
         const response = await api.moodleRequest('local_moon_save_layout',  args);
         handleSaveResponse(response.data[0].data, action);
+        response.finally(() => {
+            save_disabled.value = false;
+        });
     } else {
         let url = constant.site_url+"administrator/index.php?option=com_ajax&astroid=savelayout&ts="+Date.now();
         const formData = new FormData(); // pass data as a form
@@ -271,6 +274,8 @@ async function saveLayout(action = 'save') {
             handleSaveResponse(response.data, action);
         }).catch((err) => {
             console.error(err);
+        }).finally(() => {
+            save_disabled.value = false;
         });
     }
 }
