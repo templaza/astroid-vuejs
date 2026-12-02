@@ -11,6 +11,7 @@ const props = defineProps({
 });
 const constant  =   inject('constant', {});
 const language  =   inject('language', []);
+const utilities =   inject('utilities');
 const api       =   inject('api');
 const items     =   ref([]);
 const layout    =   ref('{"sections":[]}');
@@ -38,7 +39,7 @@ const ajaxloading = ref(false);
 
 onBeforeMount(() => {
     if (props.modelValue !== '') {
-        if (isJsonString(props.modelValue) && layout.value !== props.modelValue) {
+        if (utilities.isJsonString(props.modelValue) && layout.value !== props.modelValue) {
             layout.value = props.modelValue;
             default_layout.value = props.modelValue;
             resetFormInfo(true);
@@ -56,7 +57,7 @@ onUpdated(()=>{
     if (props.presetUpdated === true) {
         emit('update:Preset', false);
         if (props.modelValue !== '') {
-            if (isJsonString(props.modelValue)) {
+            if (utilities.isJsonString(props.modelValue)) {
                 reloadLayout.value = true;
                 layout.value = props.modelValue;
                 default_layout.value = props.modelValue;
@@ -85,7 +86,7 @@ onUpdated(()=>{
 })
 
 watch(layout, (newText) => {
-    if (newText !== props.modelValue && isJsonString(props.modelValue)) {
+    if (newText !== props.modelValue && utilities.isJsonString(props.modelValue)) {
         emit('update:modelValue', newText);
     }
     if (selected_layout.value !== '' && newText !== layouts.value[selected_layout.value].data) {
@@ -133,7 +134,7 @@ function handleLayoutResponse(responseData, filename)
 }
 async function editLayout(filename = '') {
     if (filename !== '') {
-        if (isJsonString(props.modelValue)) {
+        if (utilities.isJsonString(props.modelValue)) {
             alert('You have to save your current layout as Default before switching to another layout.');
             return true;
         }
@@ -142,7 +143,7 @@ async function editLayout(filename = '') {
                 return true;
             }
         }
-        if (typeof layouts.value[filename] !== 'undefined' && isJsonString(layouts.value[filename].data)) {
+        if (typeof layouts.value[filename] !== 'undefined' && utilities.isJsonString(layouts.value[filename].data)) {
             reloadLayout.value = true;
             layout.value = layouts.value[filename].data;
             formInfo.title = layouts.value[filename].title;
@@ -390,9 +391,6 @@ async function deleteLayout(item = null) {
         }
     }
 }
-function isJsonString(str) {
-    return /^\s*(\{.*\}|\[.*\])\s*$/.test(str);
-}
 const selectedLayouts = ref([]);
 
 function handleGetLayoutsResponse(responseData) {
@@ -402,7 +400,7 @@ function handleGetLayoutsResponse(responseData) {
             emit('update:modelValue', responseData.data[0].name);
             // editLayout(responseData.data[0].name);
         } else {
-            if (!isJsonString(props.modelValue) && selected_layout.value === '') {
+            if (!utilities.isJsonString(props.modelValue) && selected_layout.value === '') {
                 const found = responseData.data.find(item => item.name === props.modelValue);
                 setTimeout(
                     () => {
@@ -556,20 +554,22 @@ function isSystemLayout(name) {
                 <tbody>
                 <tr v-for="(item, index) in items" class="astroid-element">
                     <td scope="row"><input class="form-check-input" type="checkbox" :value="item.name" v-model="checklist"></td>
-                    <td class="d-flex">
-                        <a href="#" :title="`Edit: ` + item.title" class="link-body-emphasis link-offset-2 link-underline-opacity-0 link-underline-opacity-75-hover" @click.prevent="editLayout(item.name)" v-html="(typeof layouts[item.name] !== 'undefined' && layouts[item.name].status === `updated` ? item.title + '<span class=\'badge text-bg-warning ms-2\'>'+language.ASTROID_DRAFT+'</span>' : item.title)"></a>
-                        <div class="element-toolbar d-flex align-items-center">
-                            <ul class="nav">
-                                <li class="nav-item">
-                                    <a class="nav-link py-0 ps-3 pe-1" href="#" title="Edit Element" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
-                                </li>
-                                <li v-if="constant.cms_name === `moodle` && item.layout === `custom`" class="nav-item">
-                                    <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" title="Page url" target="_blank"><i class="fas fa-link"></i></a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" title="Remove Element"><i class="fas fa-trash-alt"></i></a>
-                                </li>
-                            </ul>
+                    <td>
+                        <div class="d-flex">
+                            <a href="#" :title="`Edit: ` + item.title" class="link-body-emphasis link-offset-2 link-underline-opacity-0 link-underline-opacity-75-hover" @click.prevent="editLayout(item.name)" v-html="(typeof layouts[item.name] !== 'undefined' && layouts[item.name].status === `updated` ? item.title + '<span class=\'badge text-bg-warning ms-2\'>'+language.ASTROID_DRAFT+'</span>' : item.title)"></a>
+                            <div class="element-toolbar d-flex align-items-center">
+                                <ul class="nav">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-0 ps-3 pe-1" href="#" title="Edit Element" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
+                                    </li>
+                                    <li v-if="constant.cms_name === `moodle` && item.layout === `custom`" class="nav-item">
+                                        <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" title="Page url" target="_blank"><i class="fas fa-link"></i></a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" title="Remove Element"><i class="fas fa-trash-alt"></i></a>
+                                    </li>
+                                </ul>
+                            </div>
                         </div>
                     </td>
                     <td v-if="constant.cms_name === `moodle`">{{ item.layout }}</td>
@@ -601,7 +601,7 @@ function isSystemLayout(name) {
                         </div>
                     </div>
                     <div>
-                        <button v-if="items.length === 0 || isJsonString(props.modelValue)" type="button" class="btn btn-sm btn-as btn-as-primary" @click.prevent="saveLayout('save')" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>Save as Default`"></button>
+                        <button v-if="items.length === 0 || utilities.isJsonString(props.modelValue)" type="button" class="btn btn-sm btn-as btn-as-primary" @click.prevent="saveLayout('save')" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>Save as Default`"></button>
                         <button v-else type="button" class="btn btn-sm btn-as btn-as-primary" @click.prevent="editLayout()" v-html="`<i class='fa-solid fa-plus me-2'></i>` + language.TPL_ASTROID_NEW_LAYOUT"></button>
                     </div>
                 </div>
@@ -660,7 +660,7 @@ function isSystemLayout(name) {
                     </div>
                 </div>
             </div>
-            <div v-if="!isJsonString(props.modelValue)" class="as-sublayout-bottom-toolbox sticky-bottom bg-body-tertiary px-4 py-3 border border-bottom-0 rounded-top-3 mt-5">
+            <div v-if="!utilities.isJsonString(props.modelValue)" class="as-sublayout-bottom-toolbox sticky-bottom bg-body-tertiary px-4 py-3 border border-bottom-0 rounded-top-3 mt-5">
                 <a href="#" @click.prevent="saveLayout(formInfo.name !== `` ? 'apply' : 'new')" class="btn btn-sm btn-as btn-as-primary me-2" :disabled="save_disabled" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>`+language.JAPPLY"></a>
                 <a v-if="formInfo.name !== `` && formInfo.name !== props.modelValue" href="#" class="btn btn-sm btn-as btn-as-light me-2" @click.prevent="markAsDefault()" :disabled="save_disabled">Mark as Default</a>
                 <a v-if="formInfo.name !== ``" href="#" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_saveLayout`" class="btn btn-sm btn-as btn-as-light me-2" :disabled="save_disabled">{{ language.TPL_ASTROID_EDIT_INFO }}</a>
