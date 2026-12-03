@@ -1,7 +1,8 @@
 <script setup>
 import axios from "axios";
-import {ref, reactive, onMounted, inject, onUpdated} from "vue";
+import {ref, reactive, onMounted, inject, onUpdated, watch} from "vue";
 import Layout from "./Layout.vue";
+import * as util from "node:util";
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
     modelValue: { type: String, default: '' },
@@ -12,9 +13,12 @@ const props = defineProps({
 const constant  =   inject('constant', {});
 const language  =   inject('language', []);
 const api       =   inject('api');
+const utilities =   inject('utilities');
 const items     =   ref([]);
 const editItem  =   ref(false);
 const layout    =   ref('{"sections":[]}')
+const layouts   =   ref({});
+const selected_layout = ref('');
 const formInfo = reactive({
     title: '',
     desc: '',
@@ -29,8 +33,12 @@ const toast_msg = reactive({
     color:'darkviolet'
 });
 const save_disabled = ref(false);
-const files = ref(null);
+const thumbnailFiles = ref(null);
+const thumbnailInput = ref(null);
+const importFiles = ref(null);
+const importInput = ref(null);
 const checklist = ref([]);
+const ajaxloading = ref(false);
 
 onMounted(() => {
     callAjax();
@@ -41,19 +49,68 @@ onUpdated(()=>{
         callAjax();
     }
 })
+
+watch(layout, (newText) => {
+    if (selected_layout.value !== '' && newText !== layouts.value[selected_layout.value].data) {
+        layouts.value[selected_layout.value].data = newText;
+        layouts.value[selected_layout.value].status = 'updated';
+    }
+})
+
+// Edit request coming from a sublayout element in the Layout Builder
+const sublayoutEdit = inject('sublayoutEdit', null);
+if (sublayoutEdit !== null) {
+    watch(sublayoutEdit, (request) => {
+        if (props.type !== 'layouts' || !request.name) {
+            return;
+        }
+        if (editItem.value) {
+            if (formInfo.name === request.name) {
+                return;
+            }
+        }
+        editLayout(request.name);
+    });
+}
 function handleLayoutResponse(responseData, filename)
 {
     if (responseData.status === 'success') {
+        reloadLayout.value = true;
         layout.value = responseData.data.data;
         formInfo.title = responseData.data.title;
         formInfo.desc = responseData.data.desc;
         formInfo.thumbnail = responseData.data.thumbnail;
         formInfo.name = filename;
+        selected_layout.value = filename;
+        layouts.value[filename] = {
+            title: responseData.data.title,
+            desc: responseData.data.desc,
+            thumbnail: responseData.data.thumbnail,
+            data: responseData.data.data,
+            status: 'first_load'
+        };
+        ajaxloading.value = false;
         editItem.value = true;
     }
 }
 async function editLayout(filename = '') {
+    if (filename !== '' && editItem.value && selected_layout.value === '' && !confirm('You have not saved your current layout. Do you want to switch to ' + filename + '?')) {
+        return true;
+    }
+    resetThumbnailInput();
     if (filename !== '') {
+        if (typeof layouts.value[filename] !== 'undefined' && utilities.isJsonString(layouts.value[filename].data)) {
+            layout.value = layouts.value[filename].data;
+            formInfo.title = layouts.value[filename].title;
+            formInfo.desc = layouts.value[filename].desc;
+            formInfo.thumbnail = layouts.value[filename].thumbnail;
+            formInfo.name = filename;
+            selected_layout.value = filename;
+            reloadLayout.value = true;
+            editItem.value = true;
+            return true;
+        }
+        ajaxloading.value = true;
         if (constant.cms_name === 'moodle') {
             const response = await api.moodleRequest('local_moon_layout',  {
                 theme: constant.template_name,
@@ -86,6 +143,9 @@ async function editLayout(filename = '') {
             });
         }
     } else {
+        reloadLayout.value = true;
+        resetValues();
+        selected_layout.value = '';
         editItem.value = true;
     }
 }
@@ -114,8 +174,11 @@ function loadDefault() {
     });
 }
 
-function onFileChange(e) {
-    files.value = e.target.files || e.dataTransfer.files;
+function resetThumbnailInput() {
+    thumbnailFiles.value = null;
+    if (thumbnailInput.value) {
+        thumbnailInput.value.value = '';
+    }
 }
 function handleSaveResponse(responseData, action) {
     const toastAstroidMsg = document.getElementById(props.field.input.id+`_saveLayoutToast`);
@@ -126,6 +189,14 @@ function handleSaveResponse(responseData, action) {
         toast_msg.body = 'You can use it to contribute to your layout builder.';
         toast_msg.color = 'green';
         save_disabled.value = false;
+        layouts.value[responseData.data.name] = {
+            title: responseData.data.title,
+            desc: responseData.data.desc,
+            thumbnail: responseData.data.thumbnail,
+            data: layout.value,
+            status: 'saved'
+        };
+        selected_layout.value = responseData.data.name;
         if (action !== 'apply') {
             editItem.value = false;
             resetValues();
@@ -156,6 +227,7 @@ async function saveLayout(action = 'save') {
         }
     }
 
+    save_disabled.value = true;
     if (constant.cms_name === 'moodle') {
         let args = {
             theme: constant.template_name,
@@ -171,8 +243,12 @@ async function saveLayout(action = 'save') {
         if (formInfo.name !== ``) {
             args.name = formInfo.name;
         }
-        const response = await api.moodleRequest('local_moon_save_layout',  args);
-        handleSaveResponse(response.data[0].data, action);
+        try {
+            const response = await api.moodleRequest('local_moon_save_layout', args);
+            handleSaveResponse(response.data[0].data, action);
+        } finally {
+            save_disabled.value = false;
+        }
     } else {
         let url = constant.site_url+"administrator/index.php?option=com_ajax&astroid=savelayout&ts="+Date.now();
         const formData = new FormData(); // pass data as a form
@@ -182,15 +258,14 @@ async function saveLayout(action = 'save') {
         formData.append('data', layout.value);
         formData.append('thumbnail_old', formInfo.thumbnail);
         formData.append('default', formInfo.default);
-        if (files.value !== null && files.value.length) {
-            formData.append('thumbnail', files.value[0]);
+        if (thumbnailFiles.value !== null && thumbnailFiles.value.length) {
+            formData.append('thumbnail', thumbnailFiles.value[0]);
         }
         if (formInfo.name !== ``) {
             formData.append('name', formInfo.name);
         }
         formData.append('template', constant.tpl_template_name);
         formData.append('type', props.type);
-        save_disabled.value = true;
 
         axios.post(url, formData, {
             headers: {
@@ -200,28 +275,34 @@ async function saveLayout(action = 'save') {
             handleSaveResponse(response.data, action);
         }).catch((err) => {
             console.error(err);
+        }).finally(() => {
+            save_disabled.value = false;
         });
     }
 }
 
 function resetValues() {
+    selected_layout.value = '';
     layout.value = '{"sections":[]}';
     formInfo.title = '';
     formInfo.desc = '';
     formInfo.name = '';
     formInfo.thumbnail = '';
     formInfo.default = false;
-    files.value = null;
+    resetThumbnailInput();
+    importFiles.value = null;
+    if (importInput.value) {
+        importInput.value.value = '';
+    }
 }
 
 function cancelLayout() {
-    if (confirm('Are you sure?')) {
-        editItem.value = false;
-        resetValues();
-        callAjax();
-    }
+    editItem.value = false;
+    resetValues();
+    callAjax();
 }
 function handleDeleteLayoutResponse(responseData) {
+    ajaxloading.value = false;
     const toastAstroidMsg = document.getElementById(props.field.input.id+`_saveLayoutToast`);
     const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
     if (responseData.status === 'success') {
@@ -238,7 +319,10 @@ function handleDeleteLayoutResponse(responseData) {
     }
     toastBootstrap.show();
 }
-async function deleteLayout() {
+async function deleteLayout(item = null) {
+    if (item !== null) {
+        checklist.value = [item.name];
+    }
     if (confirm(language.JGLOBAL_CONFIRM_DELETE) && checklist.value.length) {
         if (constant.cms_name === 'moodle') {
             const response = await api.moodleRequest('local_moon_delete_layout', {
@@ -276,11 +360,11 @@ async function deleteLayout() {
 }
 
 function importLayout() {
-    if (files.value === null || files.value.length === 0) {
+    if (importFiles.value === null || importFiles.value.length === 0) {
         alert('You have to select a JSON file to import.');
         return true;
     }
-    const file = files.value[0];
+    const file = importFiles.value[0];
     if (file.type !== 'application/json') {
         alert('You have to select a valid JSON file to import.');
         return true;
@@ -294,8 +378,11 @@ function importLayout() {
             formInfo.title = data.title || '';
             formInfo.desc = data.desc || '';
             formInfo.thumbnail = data.thumbnail || '';
-            files.value = null;
-            document.getElementById(props.field.input.id+`_importLayout_file`).value = '';
+            resetThumbnailInput();
+            importFiles.value = null;
+            if (importInput.value) {
+                importInput.value.value = '';
+            }
             document.getElementById(props.field.input.id+`_importLayout_close`).click();
         } catch (e) {
             alert('Invalid JSON file format.');
@@ -367,7 +454,7 @@ function checkAllList() {
 </script>
 <template>
     <div>
-        <div class="as-sublayouts" v-if="editItem === false">
+        <div class="astroid-layout" v-if="editItem === false">
             <div v-if="items.length === 0">
                 <div class="alert alert-info" role="alert">{{ language.TPL_ASTROID_NO_LAYOUT_INFO }}</div>
             </div>
@@ -381,9 +468,23 @@ function checkAllList() {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="(item, index) in items">
+                    <tr v-for="(item, index) in items" class="astroid-element">
                         <td scope="row"><input class="form-check-input" type="checkbox" :value="item.name" v-model="checklist"></td>
-                        <td><a href="#" :title="`Edit: ` + item.title" class="link-body-emphasis link-offset-2 link-underline-opacity-0 link-underline-opacity-75-hover" @click.prevent="editLayout(item.name)">{{ item.title }}</a></td>
+                        <td>
+                            <div class="d-flex">
+                                <a href="#" :title="`Edit: ` + item.title" class="link-body-emphasis link-offset-2 link-underline-opacity-0 link-underline-opacity-75-hover" @click.prevent="editLayout(item.name)" v-html="(typeof layouts[item.name] !== 'undefined' && layouts[item.name].status === `updated` ? item.title + '<span class=\'badge text-bg-warning ms-2\'>'+language.ASTROID_DRAFT+'</span>' : item.title)"></a>
+                                <div class="element-toolbar d-flex align-items-center">
+                                    <ul class="nav">
+                                        <li class="nav-item">
+                                            <a class="nav-link py-0 ps-3 pe-1" href="#" title="Edit Element" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
+                                        </li>
+                                        <li class="nav-item">
+                                            <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" title="Remove Element"><i class="fas fa-trash-alt"></i></a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </td>
                         <td>{{ item.desc }}</td>
                         <td><img v-if="item.thumbnail !== ``" class="img-fluid" :src="item.thumbnail" :alt="item.title"></td>
                     </tr>
@@ -395,14 +496,36 @@ function checkAllList() {
             </div>
         </div>
         <div v-else class="astroid-layout px-2">
-            <Layout v-model="layout" :source="props.type" :presetUpdated="reloadLayout" :colorMode="props.colorMode" @update:Preset="state => (reloadLayout = state)" :field="{
-                id: props.field.id,
-                input: {
-                    id: props.field.input.id,
-                    name: props.field.input.name,
-                    value: JSON.parse(layout)
-                }
-            }" />
+            <h6>Layouts:<a v-if="props.field.help !== ``" class="link-secondary" :href="props.field.help" title="Help" target="_blank"><i class="fa-solid fa-circle-question fa-sm ms-1"></i></a></h6>
+            <div class="layout-toolbar card card-body">
+                <div class="row row-cols-auto g-2">
+                    <div v-for="item in items">
+                        <div class="btn-group position-relative">
+                            <button type="button" class="btn btn-sm btn-as" :class="{'btn-as-outline-primary': item.name === selected_layout, 'btn-as-light': item.name !== selected_layout}" :disabled="save_disabled" @click.prevent="editLayout(item.name)"
+                                    v-html="(item.name === props.modelValue ? '<i class=\'fa-solid fa-star me-2 text-warning\'></i>' + item.title : item.title)
+                                    + (typeof layouts[item.name] !== `undefined` && layouts[item.name].status !== `loaded` && layouts[item.name].status !== `first_load` ?
+                                        (layouts[item.name].status === `updated` ?
+                                            `<span class='position-absolute top-0 start-100 translate-middle badge border border-light rounded-circle bg-warning z-1 p-1 blink'><span class='visually-hidden'>unsaved layout</span></span>`
+                                            : `<span class='position-absolute top-0 start-100 translate-middle badge border border-light rounded-circle bg-success z-1 p-1'><span class='visually-hidden'>saved layout</span></span>`)
+                                        : ``)"></button>
+                            <button v-if="item.name !== props.modelValue" type="button" class="btn btn-sm" :class="{'btn-as-outline-primary': item.name === selected_layout, 'btn-as-light': item.name !== selected_layout}" :disabled="save_disabled" @click.prevent="deleteLayout(item)" v-html="`<i class='fa-solid fa-times'></i>`"></button>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-as btn-as-primary" :disabled="save_disabled" @click.prevent="editLayout()" v-html="`<i class='fa-solid fa-plus me-2'></i>` + language.TPL_ASTROID_NEW_LAYOUT"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="position-relative">
+                <Layout v-model="layout" :source="props.type" :presetUpdated="reloadLayout" :colorMode="props.colorMode" @update:Preset="state => (reloadLayout = state)" :field="{
+                    id: props.field.id,
+                    input: {
+                        id: props.field.input.id,
+                        name: props.field.input.name,
+                        value: JSON.parse(layout)
+                    }
+                }" />
+            </div>
             <div class="modal fade" :id="props.field.input.id+`_saveLayout`" tabindex="-1" :aria-labelledby="props.field.input.id+`saveLayoutLabel`" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
@@ -425,7 +548,7 @@ function checkAllList() {
                                 </div>
                                 <div class="mb-3">
                                     <label :for="props.field.input.id+`_saveLayout_thumbnail`" class="form-label">{{ language.TPL_ASTROID_SELECT_YOUR_THUMBNAIL }}</label>
-                                    <input class="form-control" type="file" @change="onFileChange" :id="props.field.input.id+`_saveLayout_thumbnail`">
+                                    <input class="form-control" type="file" ref="thumbnailInput" @change="thumbnailFiles = $event.target.files" :id="props.field.input.id+`_saveLayout_thumbnail`">
                                 </div>
                                 <div class="form-check" v-if="props.type === `article_layouts` && formInfo.name !== `default`">
                                     <input class="form-check-input" type="checkbox" v-model="formInfo.default" value="" :id="props.field.input.id+`_saveLayout_default`">
@@ -464,7 +587,7 @@ function checkAllList() {
                             <div>
                                 <div class="mb-3">
                                     <label :for="props.field.input.id+`_importLayout_file`" class="form-label">Click to select JSON file</label>
-                                    <input class="form-control" type="file" @change="onFileChange" :id="props.field.input.id+`_importLayout_file`">
+                                    <input class="form-control" type="file" ref="importInput" @change="importFiles = $event.target.files" :id="props.field.input.id+`_importLayout_file`">
                                 </div>
                             </div>
                         </div>

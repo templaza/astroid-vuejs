@@ -3,6 +3,7 @@ import Heading from "@/components/Heading.vue";
 import {onBeforeMount, onMounted, provide, ref} from "vue";
 import { createApi } from './services/api';
 import { getPromotion } from "./services/promotion";
+import { Utilities } from "./services/utilities";
 import 'bootstrap/scss/bootstrap.scss'
 import './assets/base.scss'
 import Sidebar from "@/components/Sidebar.vue";
@@ -19,6 +20,8 @@ provide('constant', astroid_config.astroid_lib);
 provide('language', astroid_config.astroid_lang);
 provide('api', api);
 provide('promotion', promotion);
+const utilities = Utilities();
+provide('utilities', utilities);
 if (astroid_config.astroid_lib.cms_name === 'joomla') {
     promotionService.request()
         .then(data => {
@@ -71,6 +74,33 @@ function pageActive(pgIndex, group = null) {
             window.scrollTo({top: 0, behavior: 'smooth'});
         }
     }, 100);
+}
+
+// Open a sub-layout in the Sub Layouts editor from another page (e.g. Layout Builder)
+const sublayoutEdit = ref({ name: '', ts: 0 });
+function findSublayoutsPage() {
+    for (const fieldSet of astroid_config.astroid_content) {
+        for (const key of Object.keys(fieldSet.childs)) {
+            const found = fieldSet.childs[key].fields.some(field => field.input !== null && typeof field.input === 'object'
+                && field.input.type === 'astroidlayouts' && field.input.category === 'layouts');
+            if (found) {
+                return { page: fieldSet.name, group: key };
+            }
+        }
+    }
+    return null;
+}
+const sublayoutsPage = findSublayoutsPage();
+function editSublayout(name) {
+    if (sublayoutsPage === null || typeof name !== 'string' || name === '') {
+        return;
+    }
+    sublayoutEdit.value = { name: name, ts: Date.now() };
+    pageActive(sublayoutsPage.page, sublayoutsPage.group);
+}
+if (sublayoutsPage !== null) {
+    provide('sublayoutEdit', sublayoutEdit);
+    provide('editSublayout', editSublayout);
 }
 
 function updateColorMode(value) {
