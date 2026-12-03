@@ -243,11 +243,12 @@ async function saveLayout(action = 'save') {
         if (formInfo.name !== ``) {
             args.name = formInfo.name;
         }
-        const response = await api.moodleRequest('local_moon_save_layout',  args);
-        handleSaveResponse(response.data[0].data, action);
-        response.finally(() => {
+        try {
+            const response = await api.moodleRequest('local_moon_save_layout', args);
+            handleSaveResponse(response.data[0].data, action);
+        } finally {
             save_disabled.value = false;
-        });
+        }
     } else {
         let url = constant.site_url+"administrator/index.php?option=com_ajax&astroid=savelayout&ts="+Date.now();
         const formData = new FormData(); // pass data as a form
