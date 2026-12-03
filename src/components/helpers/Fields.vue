@@ -20,8 +20,7 @@ import AstroidEditor from './AstroidEditor.vue';
 import Categories from './Categories.vue';
 import Assignment from './Assignment.vue';
 import Border from './Border.vue';
-import SubLayouts from './SubLayouts.vue';
-import MainLayouts from "./MainLayouts.vue";
+import LayoutManager from './LayoutManager.vue';
 import Range from './Range.vue';
 import SwitchBox from "./SwitchBox.vue";
 import Text from "./Text.vue";
@@ -266,10 +265,10 @@ function removeDynamicField() {
         <FromTo v-model="props.scope[props.field.name]" :field="props.field" />
     </div>
     <div v-else-if="props.field.input.type === `astroidlayouts`" class="astroid-layouts">
-        <SubLayouts v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" :type="props.field.input.category" />
+        <LayoutManager v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" :type="props.field.input.category" />
     </div>
     <div v-else-if="props.field.input.type === `astroidmainlayouts`" class="astroid-main-layouts">
-        <MainLayouts v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" :presetUpdated="props.presetUpdated" @update:Preset="state => (emit('update:presetState', state))" @update:layoutSaved="state => (emit('update:mainLayoutState', state))" @update:subLayouts="updateSubLayouts" />
+        <LayoutManager v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" type="main_layouts" :presetUpdated="props.presetUpdated" @update:Preset="state => (emit('update:presetState', state))" @update:layoutSaved="state => (emit('update:mainLayoutState', state))" @update:subLayouts="updateSubLayouts" />
     </div>
     <div v-else-if="props.field.input.type === `astroiddynamiccontent`" class="astroid-dynamic-content">
         <DynamicContent v-model="props.scope[props.field.name]" :field="props.field" />
