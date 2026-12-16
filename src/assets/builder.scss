@@ -85,25 +85,70 @@
         letter-spacing: 0.04em;
         text-transform: uppercase;
     }
+    .as-builder-history .btn {
+        --bs-btn-padding-x: 0.7rem;
+    }
+    .as-builder-tree-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        // Room to drop a part into a list that has none.
+        min-height: 0.375rem;
+    }
+    .as-builder-tree-level-3:empty::after {
+        content: attr(data-empty);
+        display: block;
+        padding: 0.15rem 0.75rem 0.3rem 4rem;
+        font-size: 0.75rem;
+        font-style: italic;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+    .as-builder-tree-row {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding-inline-end: 0.5rem;
+
+        &:hover,
+        &:focus-within {
+            background: var(--bs-tertiary-bg, #f8f9fa);
+        }
+        &.active {
+            background: var(--bs-primary-bg-subtle, #cfe2ff);
+        }
+        &.is-off .as-builder-tree-item {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+    }
+    .as-builder-tree-handle {
+        flex: 0 0 auto;
+        padding: 0.3rem 0.25rem;
+        font-size: 0.75rem;
+        color: var(--bs-secondary-color, #6c757d);
+        opacity: 0.45;
+        cursor: grab;
+
+        .as-builder-tree-row:hover & {
+            opacity: 1;
+        }
+    }
+    .as-builder-tree-ghost {
+        opacity: 0.4;
+    }
     .as-builder-tree-item {
+        flex: 1 1 auto;
         display: flex;
         align-items: baseline;
         gap: 0.5rem;
-        width: 100%;
-        padding: 0.3rem 0.75rem;
+        min-width: 0;
+        padding: 0.3rem 0;
         border: 0;
         background: transparent;
         color: inherit;
         font-size: 0.875rem;
         text-align: start;
 
-        &:hover,
-        &:focus-visible {
-            background: var(--bs-tertiary-bg, #f8f9fa);
-        }
-        &.active {
-            background: var(--bs-primary-bg-subtle, #cfe2ff);
-        }
         &.as-builder-tree-section {
             font-weight: 600;
         }
@@ -112,15 +157,66 @@
             opacity: 0.6;
         }
     }
+    .as-builder-tree-kind {
+        flex: 0 0 auto;
+    }
     .as-builder-tree-name {
         min-width: 0;
         color: var(--bs-secondary-color, #6c757d);
     }
     .as-builder-tree-note {
-        margin-inline-start: auto;
+        flex: 0 0 auto;
         font-size: 0.75rem;
         color: var(--bs-secondary-color, #6c757d);
         white-space: nowrap;
+    }
+    // The actions of a part show while its line is pointed at or holds the focus; they take the
+    // place of the note.
+    .as-builder-tree-actions {
+        flex: 0 0 auto;
+        display: none;
+        gap: 0.125rem;
+    }
+    .as-builder-tree-row:hover,
+    .as-builder-tree-row:focus-within {
+        .as-builder-tree-actions {
+            display: flex;
+        }
+        .as-builder-tree-note {
+            display: none;
+        }
+    }
+    // No pointer to hover with: the actions stay in view.
+    @media (hover: none) {
+        .as-builder-tree-actions {
+            display: flex;
+        }
+        .as-builder-tree-note {
+            display: none;
+        }
+    }
+    .as-builder-tree-action {
+        width: 1.6rem;
+        height: 1.6rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--bs-border-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--bs-secondary-color, #6c757d);
+        font-size: 0.8125rem;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--bs-secondary-bg, #e9ecef);
+            color: var(--as-violet, #712cf9);
+        }
+        &.as-builder-tree-remove:hover,
+        &.as-builder-tree-remove:focus-visible {
+            color: var(--bs-danger, #dc3545);
+        }
+    }
+    .as-builder-tree-add {
+        padding: 0.75rem;
     }
 
     // The panel reuses the classes of the settings dialog, but it is not a dialog: no backdrop.

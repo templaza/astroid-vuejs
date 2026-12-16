@@ -25,9 +25,7 @@ let timer = null;
 function collect() {
     return Object.keys(params.value).map(key => ({
         name: key,
-        value: typeof params.value[key] === 'object' && params.value[key] !== null
-            ? JSON.parse(JSON.stringify(params.value[key]))
-            : params.value[key]
+        value: copyOf(params.value[key])
     }));
 }
 function push() {
@@ -40,13 +38,18 @@ function push() {
     last = json;
     emit('update:params', props.path, next);
 }
+// The fields work on a copy: some complete a value in place while they mount, and the layout
+// changes only through what is passed on.
+function copyOf(value) {
+    return typeof value === 'object' && value !== null ? JSON.parse(JSON.stringify(value)) : value;
+}
 onBeforeMount(() => {
     props.form.info.params.forEach(param => {
-        params.value[param.name] = param.value;
+        params.value[param.name] = copyOf(param.value);
     });
     if (Array.isArray(props.element.params)) {
         props.element.params.forEach(param => {
-            params.value[param.name] = param.value;
+            params.value[param.name] = copyOf(param.value);
         });
     }
 });
@@ -70,12 +73,15 @@ watch(activeTab, () => {
         scroller.scrollTop = 0;
     }
 });
-onBeforeUnmount(() => {
+// Hand over a change that is still waiting.
+function flush() {
     if (timer !== null) {
         clearTimeout(timer);
         push();
     }
-});
+}
+defineExpose({ flush });
+onBeforeUnmount(flush);
 
 // The name of the kind of part, as the list shows it. Rows and columns of older layouts carry no type.
 const typeLabel = computed(() => {

@@ -6,8 +6,11 @@ import { Utilities } from './services/utilities';
 import { translate } from './services/language.js';
 import { askConfirm, setDialogLabels } from './services/dialog.js';
 import { setNotifyLabels } from './services/notify.js';
+import * as ops from './services/builderLayout.js';
 import BuilderPanel from './components/builder/BuilderPanel.vue';
 import BuilderTree from './components/builder/BuilderTree.vue';
+import LayoutGrid from './components/helpers/LayoutGrid.vue';
+import SelectElement from './components/helpers/SelectElement.vue';
 import 'bootstrap/scss/bootstrap.scss'
 import './assets/base.scss'
 import './assets/builder.scss'
@@ -29,8 +32,22 @@ import './assets/builder.scss'
  */
 const props = defineProps(['config']);
 const config = props.config;
-const t = config.text || {};
-const KINDS = ['section', 'row', 'column', 'element'];
+// The texts come from the language file of com_astroid. The English ones stand in for texts a
+// framework that is older than this app does not have yet.
+const t = Object.assign({
+    undo: 'Undo',
+    redo: 'Redo',
+    addSection: 'Add Section',
+    addRow: 'Add a row to this section',
+    addElement: 'Add Element',
+    editColumns: 'Edit Columns',
+    duplicate: 'Duplicate',
+    remove: 'Remove',
+    toggle: 'Show or hide the element',
+    drag: 'Drag to move',
+    emptyColumn: 'Empty column',
+    newSection: 'Astroid Section'
+}, config.text || {});
 
 provide('theme', ref(config.theme === 'dark' ? 'dark' : 'light'));
 provide('constant', config.constant);
@@ -66,10 +83,17 @@ const notice = ref(null);          // { type, text, action?, actionText? }
 const selected = ref('');          // the path of the selected part
 const panelKey = ref(0);
 const onPage = ref({});            // the paths the page shows
+const panel = ref(null);
+const asking = ref(null);          // an open chooser: { what: 'grid'|'element', then }
+const history = ref([]);           // the layout after every change, as text
+const historyAt = ref(-1);
 
 let previewUrl = '';
 let renewTimer = null;
 let treeScroll = 0;
+let reveal = '';
+let historyTimer = null;
+let baseline = null;               // the saved layout as text, or null when the draft was resumed
 let aliveTimer = null;
 let draftTimer = null;
 let sending = false;
@@ -121,17 +145,22 @@ function reload() {
 // ---- the layout -----------------------------------------------------------------------------
 
 function nodeAt(path) {
-    const [s, r, c, e] = String(path).split('/');
-    let node = layout.value && Array.isArray(layout.value.sections) ? layout.value.sections[s] : null;
-    if (!node || r === undefined) return node || null;
-    node = Array.isArray(node.rows) ? node.rows[r] : null;
-    if (!node || c === undefined) return node || null;
-    node = Array.isArray(node.cols) ? node.cols[c] : null;
-    if (!node || e === undefined) return node || null;
-    return Array.isArray(node.elements) ? node.elements[e] || null : null;
+    return path === '' || !layout.value ? null : ops.nodeAt(layout.value, path);
 }
-function kindOf(path) {
-    return KINDS[String(path).split('/').length - 1] || 'element';
+const kindOf = ops.kindOf;
+// Every part gets the lists the structure works on, so that something can be dropped into them.
+function normalize(data) {
+    const lists = ['sections', 'rows', 'cols', 'elements'];
+    const walk = (node, depth) => {
+        if (!Array.isArray(node[lists[depth]])) {
+            node[lists[depth]] = [];
+        }
+        if (depth < 3) {
+            node[lists[depth]].forEach(child => walk(child, depth + 1));
+        }
+    };
+    walk(data, 0);
+    return data;
 }
 function formType(path, node) {
     const kind = kindOf(path);
@@ -150,23 +179,6 @@ function labelOf(path, node) {
     const type = String(formType(path, node) || '').replace(/_/g, ' ');
     return type.charAt(0).toUpperCase() + type.slice(1);
 }
-const tree = computed(() => {
-    const items = [];
-    const add = (path, node, depth) => {
-        items.push({ path, kind: kindOf(path), depth, label: labelOf(path, node), title: titleOf(node), onPage: onPage.value[path] === true });
-    };
-    ((layout.value && layout.value.sections) || []).forEach((section, s) => {
-        add(String(s), section, 0);
-        (section.rows || []).forEach((row, r) => {
-            add(s + '/' + r, row, 1);
-            (row.cols || []).forEach((col, c) => {
-                add(s + '/' + r + '/' + c, col, 2);
-                (col.elements || []).forEach((element, e) => add(s + '/' + r + '/' + c + '/' + e, element, 3));
-            });
-        });
-    });
-    return items;
-});
 const selectedNode = computed(() => selected.value !== '' ? nodeAt(selected.value) : null);
 const selectedForm = computed(() => {
     const node = selectedNode.value;
@@ -216,6 +228,23 @@ function onMessage(event) {
             notice.value = null;
         }
         select(data.element.path, false);
+    } else if (data.type === 'updated' && Array.isArray(data.elements)) {
+        // The page was brought up to date: what it shows may have changed, and so may the place
+        // of the selected part.
+        const paths = {};
+        data.elements.filter(own).forEach(element => { paths[element.path] = true; });
+        onPage.value = paths;
+        tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: false });
+        if (reveal !== '' && paths[reveal]) {
+            tell({ type: 'show', path: reveal, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
+        }
+        reveal = '';
+    } else if (data.type === 'shortcut') {
+        if (data.name === 'undo') {
+            undo();
+        } else if (data.name === 'redo') {
+            redo();
+        }
     } else if (data.type === 'error') {
         notice.value = { type: 'warning', text: t.previewError };
     }
@@ -242,9 +271,24 @@ function select(path, inFrame) {
         tell({ type: 'select', path, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
     }
 }
+// Bring a line of the list into view, with all that is inside it when that fits.
+function showLine(path) {
+    const line = side.value ? side.value.querySelector('.as-builder-tree-row[data-path="' + path + '"]') : null;
+    if (!line) {
+        return;
+    }
+    const whole = line.closest('li') || line;
+    (whole.offsetHeight <= side.value.clientHeight ? whole : line).scrollIntoView({ block: 'nearest' });
+}
 function deselect() {
+    const left = selected.value;
     selected.value = '';
-    nextTick(() => { if (side.value) side.value.scrollTop = treeScroll; });
+    nextTick(() => {
+        if (side.value) {
+            side.value.scrollTop = treeScroll;
+            showLine(left);
+        }
+    });
 }
 function toggleInteract() {
     interact.value = !interact.value;
@@ -253,18 +297,29 @@ function toggleInteract() {
 
 // ---- the session ----------------------------------------------------------------------------
 
+// first: the builder starts. false: the layout was saved or the draft discarded, so what the
+// server has now is the saved layout. 'renew': only a new address for the preview.
 async function open(first) {
     const data = await post('open');
-    layout.value = data.layout;
     target.value = data.target;
     previewUrl = data.preview;
-    dirty.value = data.resumed === true;
-    if (first || frameUrl.value === '') {
+    if (first !== 'renew') {
+        layout.value = normalize(data.layout);
+        baseline = first === true && data.resumed === true ? null : snapshot();
+        dirty.value = baseline === null;
+        if (first === true || history.value.length === 0) {
+            resetHistory();
+        } else {
+            // The same layout as the server keeps it: the history goes on from here.
+            history.value[historyAt.value] = snapshot();
+        }
+    }
+    if (first === true || frameUrl.value === '') {
         frameUrl.value = previewUrl;
     }
-    if (first && data.conflict) {
+    if (first === true && data.conflict) {
         notice.value = { type: 'warning', text: t.conflict };
-    } else if (first && data.resumed) {
+    } else if (first === true && data.resumed) {
         notice.value = { type: 'info', text: t.resumed, action: discard, actionText: t.discard };
     }
     // The address of the preview is valid for a limited time: take a new one before it ends.
@@ -275,7 +330,7 @@ async function open(first) {
 async function renew() {
     try {
         await flush();
-        await open(false);
+        await open('renew');
         frameUrl.value = previewUrl;
     } catch (error) {
         fail(error);
@@ -287,10 +342,200 @@ function applyParams(path, params) {
         return;
     }
     node.params = params;
+    // Typing gives many small changes: they become one step of the history.
+    clearTimeout(historyTimer);
+    historyTimer = setTimeout(record, 600);
     scheduleDraft();
 }
+
+// ---- undo and redo --------------------------------------------------------------------------
+
+const HISTORY_LIMIT = 50;
+function snapshot() {
+    return JSON.stringify(layout.value);
+}
+function resetHistory() {
+    clearTimeout(historyTimer);
+    historyTimer = null;
+    history.value = [snapshot()];
+    historyAt.value = 0;
+}
+function record() {
+    clearTimeout(historyTimer);
+    historyTimer = null;
+    const text = snapshot();
+    if (history.value[historyAt.value] === text) {
+        return;
+    }
+    const list = history.value.slice(0, historyAt.value + 1);
+    list.push(text);
+    while (list.length > HISTORY_LIMIT) {
+        list.shift();
+    }
+    history.value = list;
+    historyAt.value = list.length - 1;
+}
+// Bring in what the settings still hold back, and close the step that is being typed.
+function settle() {
+    if (panel.value) {
+        panel.value.flush();
+    }
+    record();
+}
+const canUndo = computed(() => historyAt.value > 0);
+const canRedo = computed(() => historyAt.value > -1 && historyAt.value < history.value.length - 1);
+function restore(index) {
+    const before = selectedNode.value ? selectedNode.value.id : null;
+    historyAt.value = index;
+    layout.value = JSON.parse(history.value[index]);
+    // Stay on the selected part when it is still at its place, else go back to the list.
+    const node = selected.value !== '' ? nodeAt(selected.value) : null;
+    if (selected.value !== '' && (!node || node.id !== before)) {
+        selected.value = '';
+    }
+    panelKey.value++;
+    scheduleDraft();
+}
+function undo() {
+    if (state.value !== 'ready' || busy.value) {
+        return;
+    }
+    settle();
+    if (canUndo.value) {
+        restore(historyAt.value - 1);
+    }
+}
+function redo() {
+    if (state.value !== 'ready' || busy.value) {
+        return;
+    }
+    settle();
+    if (canRedo.value) {
+        restore(historyAt.value + 1);
+    }
+}
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+const undoHint = (t.undo || 'Undo') + ' (' + (isMac ? '\u2318Z' : 'Ctrl+Z') + ')';
+const redoHint = (t.redo || 'Redo') + ' (' + (isMac ? '\u21e7\u2318Z' : 'Ctrl+Y') + ')';
+function onKey(event) {
+    if (event.key === 'Escape' && asking.value) {
+        event.preventDefault();
+        answer(null);
+        return;
+    }
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+        return;
+    }
+    const key = String(event.key).toLowerCase();
+    const wantsUndo = key === 'z' && !event.shiftKey;
+    const wantsRedo = (key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey);
+    if (!wantsUndo && !wantsRedo) {
+        return;
+    }
+    // A field that is being typed in has its own undo, and so has an open dialog.
+    const target = event.target;
+    if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
+        return;
+    }
+    if (asking.value || document.querySelector('.modal.show, .modal.d-block, .as-dialog')) {
+        return;
+    }
+    event.preventDefault();
+    if (wantsUndo) {
+        undo();
+    } else {
+        redo();
+    }
+}
+
+// ---- the structure --------------------------------------------------------------------------
+
+// After a change of the structure: one step of the history, the part to go on with, the preview.
+function restructured(path, show) {
+    record();
+    if (side.value && selected.value === '') {
+        treeScroll = side.value.scrollTop;
+    }
+    selected.value = path && nodeAt(path) ? path : '';
+    panelKey.value++;
+    scheduleDraft();
+    // A new part may be outside the view: bring it in, in the list now and in the page once the
+    // page has it.
+    reveal = show || selected.value;
+    if (show && selected.value === '') {
+        nextTick(() => showLine(show));
+    }
+    if (selected.value !== '') {
+        nextTick(() => { if (side.value) side.value.scrollTop = 0; });
+    }
+}
+// A grid is chosen for the wide screens, like the grid of a new row; smaller screens keep their
+// own widths.
+const GRID_DEVICES = ['xxl', 'xl', 'lg'];
+const singleUse = computed(() => ops.singleUse(layout.value, config.constant.form_template));
+function canDuplicate(path, node) {
+    // An element that may be used once only cannot be copied.
+    return kindOf(path) !== 'element' || typeof singleUse.value[node.type] === 'undefined';
+}
+// What the element list offers besides elements: sub layouts in a layout of the page only.
+const elementSource = computed(() => {
+    if (!target.value) {
+        return '';
+    }
+    return target.value.type === 'layouts' || target.value.type === 'article_layouts' ? target.value.type : 'root';
+});
+function act(name, path) {
+    if (state.value !== 'ready' || busy.value) {
+        return;
+    }
+    if (name === 'select') {
+        select(path, true);
+        return;
+    }
+    settle();
+    const node = nodeAt(path);
+    if (name === 'moved') {
+        // The list was reordered by dragging and holds the new order already.
+        restructured('');
+    } else if (name === 'addSection') {
+        asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, '', path === '' ? undefined : ops.indexOf(path) + 1, ops.newSection(grid, t.newSection)); restructured('', added); } };
+    } else if (name === 'addRow' && node) {
+        asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, path, undefined, ops.newRow(grid)); restructured('', added); } };
+    } else if (name === 'grid' && node) {
+        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, GRID_DEVICES)) restructured(''); } };
+    } else if (name === 'addElement' && node) {
+        // A new element opens its settings, as it does in the Layout Builder (a sub layout has none).
+        asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
+    } else if (name === 'duplicate' && node && canDuplicate(path, node)) {
+        restructured('', ops.duplicateAt(layout.value, path));
+    } else if (name === 'remove' && node) {
+        ops.removeAt(layout.value, path);
+        restructured('');
+    } else if (name === 'toggle' && node) {
+        ops.toggleState(node);
+        restructured('');
+    }
+}
+function answer(value) {
+    const then = asking.value ? asking.value.then : null;
+    asking.value = null;
+    if (then && value) {
+        then(value);
+    }
+}
+provide('builderTree', {
+    text: t,
+    selected,
+    onPage,
+    keys: { map: new WeakMap(), last: 0 },
+    labelOf,
+    titleOf,
+    canDuplicate,
+    act
+});
+
 function scheduleDraft() {
-    dirty.value = true;
+    dirty.value = baseline === null || snapshot() !== baseline;
     sync.value = 'draft';
     clearTimeout(draftTimer);
     draftTimer = setTimeout(sendDraft, 300);
@@ -335,8 +580,8 @@ async function save() {
     busy.value = true;
     sync.value = 'saving';
     try {
-        // Let the panel hand over a change that is still waiting.
-        await new Promise(resolve => setTimeout(resolve, 300));
+        // Let the settings hand over a change that is still waiting.
+        settle();
         await flush();
         try {
             await post('save');
@@ -371,6 +616,7 @@ async function discard() {
         await flush();
         await post('close');
         selected.value = '';
+        history.value = [];
         await open(false);
         tell({ type: 'refresh' });
         notice.value = null;
@@ -422,6 +668,7 @@ onMounted(async () => {
     window.addEventListener('message', onMessage);
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('keydown', onKey);
     // The page has no keep-alive of Joomla: keep the session while the builder is open.
     if (config.keepalive && config.keepalive.url && config.keepalive.interval > 0) {
         aliveTimer = setInterval(() => {
@@ -439,6 +686,8 @@ onBeforeUnmount(() => {
     window.removeEventListener('message', onMessage);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('beforeunload', onBeforeUnload);
+    document.removeEventListener('keydown', onKey);
+    clearTimeout(historyTimer);
     clearTimeout(renewTimer);
     clearTimeout(draftTimer);
     clearInterval(aliveTimer);
@@ -447,12 +696,16 @@ onBeforeUnmount(() => {
 <template>
     <div class="as-builder" :class="{ 'as-builder-interact': interact }">
         <header class="as-builder-bar">
-            <button type="button" class="btn btn-sm btn-as btn-as-light" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
+            <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
             <span class="as-builder-status" role="status" aria-live="polite">{{ statusText }}</span>
             <div class="as-builder-actions">
-                <button type="button" class="btn btn-sm btn-as" :class="interact ? 'btn-as-primary' : 'btn-as-light'" :aria-pressed="interact ? 'true' : 'false'" :title="t.interactHint" :disabled="state !== 'ready'" @click="toggleInteract">{{ t.interact }}</button>
-                <button type="button" class="btn btn-sm btn-as btn-as-primary" :disabled="busy || state !== 'ready' || !dirty" @click="save">{{ t.save }}</button>
+                <div class="btn-group as-builder-history" role="group">
+                    <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="undo" :title="undoHint" :aria-label="undoHint" :disabled="!canUndo || busy || state !== 'ready'" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="redo" :title="redoHint" :aria-label="redoHint" :disabled="!canRedo || busy || state !== 'ready'" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+                </div>
+                <button type="button" class="btn btn-sm btn-as" :class="interact ? 'btn-as-primary' : 'btn-as-light'" :aria-pressed="interact ? 'true' : 'false'" :title="t.interactHint" data-action="interact" :disabled="state !== 'ready'" @click="toggleInteract">{{ t.interact }}</button>
+                <button type="button" class="btn btn-sm btn-as btn-as-primary" data-action="save" :disabled="busy || state !== 'ready' || !dirty" @click="save">{{ t.save }}</button>
             </div>
         </header>
         <div v-if="notice" class="as-builder-notice alert m-0 rounded-0" :class="`alert-` + notice.type" role="alert">
@@ -463,14 +716,16 @@ onBeforeUnmount(() => {
         <div class="as-builder-body">
             <aside ref="side" class="as-builder-side">
                 <template v-if="state === 'ready'">
-                    <BuilderPanel v-if="selectedNode && selectedForm" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
+                    <BuilderPanel v-if="selectedNode && selectedForm" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
                         <p v-if="selectedNode" class="alert alert-warning m-3">{{ t.noSettings }}</p>
-                        <BuilderTree :items="tree" :selected="selected" :text="t" @select="(path) => select(path, true)" />
+                        <BuilderTree :layout="layout" />
                     </template>
                 </template>
                 <p v-else-if="state === 'loading'" class="p-3 m-0">{{ t.loading }}</p>
             </aside>
+            <LayoutGrid v-if="asking && asking.what === 'grid'" @update:close-element="answer(null)" @update:saveElement="answer" />
+            <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
             <main class="as-builder-canvas">
                 <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview"></iframe>
             </main>
