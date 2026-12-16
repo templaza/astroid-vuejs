@@ -226,3 +226,188 @@
         background-color: rgba(189,189,189,0.03);
     }
 }
+
+// Sections are cards: a header with the name and the actions, the rows below
+.astroid-layout {
+    .astroid-section-card {
+        border: 1px solid var(--bs-border-color);
+        border-radius: calc(var(--bs-border-radius) + .125rem);
+        background-color: var(--bs-body-bg);
+        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+        &:hover, &:focus-within {
+            border-color: var(--as-violet-border-subtle);
+            box-shadow: 0 .125rem .5rem rgba(0, 0, 0, .05);
+        }
+        > .astroid-section {
+            // The row actions sit in the right padding
+            padding: .875rem 2.25rem 1rem 1rem;
+        }
+    }
+    .section-toolbar {
+        --bs-navbar-padding-y: .25rem;
+        --bs-navbar-padding-x: .5rem;
+        gap: .25rem .75rem;
+        border-bottom: 1px solid var(--bs-border-color);
+        border-radius: calc(var(--bs-border-radius) + .125rem) calc(var(--bs-border-radius) + .125rem) 0 0;
+        background-color: var(--as-layout-block-bg);
+        .section-title {
+            display: inline-flex;
+            align-items: center;
+            gap: .25rem;
+            min-width: 0;
+            padding: 0;
+            color: var(--bs-emphasis-color);
+            font-size: .9375rem;
+            font-weight: 600;
+        }
+        .section-handle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: .375rem;
+            color: var(--bs-secondary-color);
+            &:hover {
+                color: var(--bs-emphasis-color);
+                background-color: var(--as-sidebar-link-bg);
+            }
+        }
+        .nav {
+            align-items: center;
+            gap: .125rem;
+            opacity: 1;
+        }
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .375rem;
+            min-width: 1.75rem;
+            height: 1.75rem;
+            padding: 0 .375rem;
+            border-radius: .375rem;
+            color: var(--bs-secondary-color);
+            font-size: .8125rem;
+            &:hover, &:focus-visible {
+                color: var(--as-violet-text-emphasis);
+                background-color: var(--as-sidebar-link-bg);
+            }
+            &:focus-visible {
+                outline: 2px solid var(--as-violet);
+                outline-offset: -2px;
+            }
+            &.nav-link-danger:hover, &.nav-link-danger:focus-visible {
+                color: var(--bs-danger);
+                background-color: rgba(var(--bs-danger-rgb), .1);
+            }
+            &.nav-link-add {
+                padding: 0 .5rem;
+                color: var(--bs-body-color);
+                font-weight: 500;
+            }
+        }
+        .nav-item-add {
+            margin-left: .375rem;
+            padding-left: .5rem;
+            border-left: 1px solid var(--bs-border-color);
+        }
+    }
+    .astroid-section-container:hover .section-toolbar .nav {
+        opacity: 1;
+    }
+
+    // Row actions: dimmed until the row is hovered or focused, never hidden
+    .row-toolbar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: .125rem;
+        top: 1.75rem;
+        left: calc(100% + .25rem);
+        width: 1.75rem;
+        opacity: .45;
+        transition: opacity .15s ease-in-out;
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+        > div {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5rem;
+            min-height: 1.5rem;
+        }
+        a, .row-handle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: .25rem;
+            &:hover, &:focus-visible {
+                background-color: var(--as-sidebar-link-bg);
+                color: var(--as-violet-text-emphasis) !important;
+                outline: 0;
+            }
+            &.row-remove:hover, &.row-remove:focus-visible {
+                background-color: rgba(var(--bs-danger-rgb), .1);
+                color: var(--bs-danger) !important;
+            }
+        }
+        i {
+            opacity: 1;
+        }
+        .form-check-input {
+            margin: 0;
+        }
+    }
+    .astroid-row-container:hover > .row-toolbar,
+    .astroid-row-container:focus-within > .row-toolbar {
+        opacity: 1;
+    }
+
+    // Column and element actions also show for keyboard and touch users
+    .astroid-col-container:focus-within .column-toolbar,
+    .astroid-element:focus-within .element-toolbar .nav {
+        opacity: 1;
+    }
+    @media (hover: none) {
+        .row-toolbar, .column-toolbar, .element-toolbar .nav {
+            opacity: 1;
+        }
+    }
+    .astroid-element {
+        transition: border-color .15s ease-in-out;
+        &:hover, &:focus-within {
+            border-color: var(--as-violet-border-subtle);
+        }
+        .element-title {
+            font-weight: 500;
+        }
+        .element-type {
+            color: var(--bs-secondary-color);
+        }
+    }
+    .add-element > a {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-secondary-color);
+        transition: color .15s ease-in-out, border-color .15s ease-in-out;
+        &:hover, &:focus-visible {
+            border-color: var(--as-violet) !important;
+            color: var(--as-violet-text-emphasis);
+            outline: 0;
+            .add-element-text {
+                display: inline;
+            }
+        }
+    }
+}
+
+// Room between the device switcher and the first section card
+.astroid-layout .responsive-devices {
+    margin-bottom: 1.25rem;
+}
