@@ -670,6 +670,13 @@ function checkAllList() {
 function hideBrokenImage(event) {
     event.target.classList.add('d-none');
 }
+// The address of the front-end builder for a sub layout; empty when the framework offers none
+function builderLink(name) {
+    if (props.type !== 'layouts' || !constant.builder_url) {
+        return '';
+    }
+    return constant.builder_url + '&type=layouts&template=' + encodeURIComponent(constant.tpl_template_name) + '&name=' + encodeURIComponent(name);
+}
 function isSystemLayout(name) {
     return constant.cms_name === `joomla` || Object.prototype.hasOwnProperty.call(constant.layouts ?? {}, name);
 }
@@ -701,6 +708,9 @@ function isSystemLayout(name) {
                                 <ul class="nav">
                                     <li class="nav-item">
                                         <a class="nav-link py-0 ps-3 pe-1" href="#" :title="t('ASTROID_MANAGER_EDIT_LAYOUT', 'Edit layout')" :aria-label="t('ASTROID_MANAGER_EDIT_LAYOUT', 'Edit layout')" @click.prevent="editLayout(item.name)"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                                    </li>
+                                    <li v-if="builderLink(item.name) !== ''" class="nav-item">
+                                        <a class="nav-link py-0 px-1" data-action="front-end-builder" :href="builderLink(item.name)" :title="t('ASTROID_TEMPLATE_BUILDER', 'Front-end Builder')" :aria-label="t('ASTROID_TEMPLATE_BUILDER', 'Front-end Builder')"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i></a>
                                     </li>
                                     <li v-if="isMain && constant.cms_name === `moodle` && item.layout === `custom`" class="nav-item">
                                         <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" :title="t('ASTROID_MANAGER_PAGE_URL', 'Page url')" target="_blank"><i class="fas fa-link"></i></a>
