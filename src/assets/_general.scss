@@ -224,3 +224,16 @@ svg:not(:root).svg-inline--fa, svg:not(:host).svg-inline--fa {
     --bs-alert-border-color: var(--as-violet-border-subtle);
     --bs-alert-link-color: var(--as-violet-text-emphasis);
 }
+// Element icon given as inline SVG code instead of icon font classes
+.as-element-icon-svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: -.125em;
+    line-height: 1;
+    > svg {
+        display: block;
+        width: 1em;
+        height: 1em;
+    }
+}
