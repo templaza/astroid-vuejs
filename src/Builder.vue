@@ -37,6 +37,8 @@ const config = props.config;
 const t = Object.assign({
     undo: 'Undo',
     moveUp: 'Move up',
+    previewPage: 'Page: %s',
+    previewFirst: 'Back to the first page',
     moveDown: 'Move down',
     redo: 'Redo',
     addSection: 'Add Section',
@@ -208,12 +210,43 @@ function own(element) {
     }
     return element.layout === '';
 }
+// ---- the page that is shown -----------------------------------------------------------------
+
+// In interact mode a link of the page leads to another page of the site. The builder then goes on
+// with that page: the same layout, as that page shows it.
+const page = ref({ url: '', title: '', first: true });
+function withoutToken(address) {
+    try {
+        const url = new URL(address, window.location.href);
+        url.searchParams.delete('astroid_builder');
+        url.hash = '';
+        return url.href;
+    } catch (error) {
+        return '';
+    }
+}
+function samePage(one, other) {
+    return withoutToken(one) === withoutToken(other);
+}
+function tokenOf(address) {
+    try {
+        return new URL(address, window.location.href).searchParams.get('astroid_builder') || '';
+    } catch (error) {
+        return '';
+    }
+}
+function firstPage() {
+    tell({ type: 'open', url: previewUrl });
+}
 function onMessage(event) {
     const data = event.data;
     if (event.origin !== window.location.origin || !frame.value || event.source !== frame.value.contentWindow || !data || data.source !== 'astroid-canvas') {
         return;
     }
     if (data.type === 'ready') {
+        if (typeof data.url === 'string') {
+            page.value = { url: data.url, title: typeof data.title === 'string' ? data.title : '', first: samePage(data.url, previewUrl) };
+        }
         const paths = {};
         (data.elements || []).filter(own).forEach(element => { paths[element.path] = true; });
         onPage.value = paths;
@@ -364,7 +397,18 @@ async function renew() {
     try {
         await flush();
         await open('renew');
-        frameUrl.value = previewUrl;
+        // Stay on the page that is shown, with the new address.
+        let next = previewUrl;
+        if (!page.value.first && page.value.url !== '') {
+            try {
+                const url = new URL(page.value.url, window.location.href);
+                url.searchParams.set('astroid_builder', tokenOf(previewUrl));
+                next = url.href;
+            } catch (error) {
+                next = previewUrl;
+            }
+        }
+        frameUrl.value = next;
     } catch (error) {
         fail(error);
     }
@@ -805,6 +849,10 @@ onBeforeUnmount(() => {
         <header class="as-builder-bar">
             <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
+            <span v-if="!page.first" class="as-builder-page">
+                <span class="text-truncate" :title="page.title">{{ t.previewPage.replace('%s', page.title) }}</span>
+                <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="first-page" :title="t.previewFirst" :aria-label="t.previewFirst" @click="firstPage"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
+            </span>
             <span class="as-builder-status" role="status" aria-live="polite">{{ statusText }}</span>
             <div class="as-builder-actions">
                 <div v-if="DEVICES.length > 1" class="btn-group as-builder-devices" role="group">
