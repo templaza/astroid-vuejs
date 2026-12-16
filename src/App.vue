@@ -1,6 +1,6 @@
 <script setup>
 import Heading from "@/components/Heading.vue";
-import {onBeforeMount, onMounted, provide, ref} from "vue";
+import {nextTick, onBeforeMount, onBeforeUnmount, onMounted, provide, ref} from "vue";
 import { createApi } from './services/api';
 import { getPromotion } from "./services/promotion";
 import { Utilities } from "./services/utilities";
@@ -45,35 +45,114 @@ onBeforeMount(()=>{
 
 const pageIndex     = ref({});
 const fieldSet_tabs = ref({});
+const activePage    = ref('');
+const activeGroup   = ref('');
+const isDirty       = ref(false);
+const NAV_OFFSET    = 90;
 
 onMounted(() => {
     astroid_config.astroid_content.forEach((fieldSet, idx) => {
         if (idx === 0) {
             pageIndex.value[fieldSet.name] = 'd-block';
+            activePage.value = fieldSet.name;
         } else {
             pageIndex.value[fieldSet.name] = 'd-none';
         }
         fieldSet_tabs.value[fieldSet.name] = Object.keys(fieldSet.childs)[0];
     });
+    window.addEventListener('scroll', onScroll, {passive: true});
+    window.addEventListener('keydown', onKeydown);
+    nextTick(updateActiveGroup);
 })
 
-function pageActive(pgIndex, group = null) {
+onBeforeUnmount(() => {
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('keydown', onKeydown);
+})
+
+function isTabPage(pgIndex) {
+    const fieldSet = astroid_config.astroid_content.find(item => item.name === pgIndex);
+    return !!fieldSet && Object.keys(fieldSet.childs).some(key => fieldSet.childs[key]['option-type'] === 'tab');
+}
+
+function isVisible(el) {
+    return el !== null && el.offsetParent !== null;
+}
+
+function scrollToElement(el) {
+    const y = el.getBoundingClientRect().top + window.scrollY - NAV_OFFSET;
+    window.scrollTo({top: Math.max(y, 0), behavior: 'smooth'});
+}
+
+// Highlight the group that is currently in view in the sidebar
+let scrollTicking = false;
+function onScroll() {
+    if (scrollTicking) {
+        return;
+    }
+    scrollTicking = true;
+    window.requestAnimationFrame(() => {
+        scrollTicking = false;
+        updateActiveGroup();
+    });
+}
+function updateActiveGroup() {
+    if (isTabPage(activePage.value)) {
+        activeGroup.value = fieldSet_tabs.value[activePage.value];
+        return;
+    }
+    const sections = document.querySelectorAll('.as-page.d-block > .as-content');
+    let current = '';
+    for (const section of sections) {
+        if (!isVisible(section)) {
+            continue;
+        }
+        if (current === '' || section.getBoundingClientRect().top <= NAV_OFFSET + 40) {
+            current = section.dataset.group || '';
+        }
+    }
+    activeGroup.value = current;
+}
+
+function pageActive(pgIndex, group = null, field = null) {
     astroid_config.astroid_content.forEach(fieldSet => {
         pageIndex.value[fieldSet.name] = 'd-none';
     });
     pageIndex.value[pgIndex] = 'd-block';
+    activePage.value = pgIndex;
+    if (group !== null && isTabPage(pgIndex) && typeof fieldSet_tabs.value[pgIndex] !== 'undefined') {
+        fieldSet_tabs.value[pgIndex] = group;
+    }
     setTimeout(function () {
-        if (group !== null) {
-            const el = document.getElementById('astroid-page-'+group);
-            const y = el.getBoundingClientRect().top + window.scrollY - 90;
-            window.scrollTo({top: y, behavior: 'smooth'});
-            if (typeof fieldSet_tabs.value[pgIndex] !== 'undefined') {
-                fieldSet_tabs.value[pgIndex] = group;
-            }
+        const fieldEl = field !== null ? document.getElementById('as-field-' + field) : null;
+        const groupEl = group !== null ? document.querySelector('.as-page.d-block > .as-content[data-group="' + group + '"]') : null;
+        if (isVisible(fieldEl)) {
+            scrollToElement(fieldEl);
+            fieldEl.classList.remove('as-field-highlight');
+            void fieldEl.offsetWidth;
+            fieldEl.classList.add('as-field-highlight');
+        } else if (isVisible(groupEl) && !isTabPage(pgIndex)) {
+            scrollToElement(groupEl);
         } else {
             window.scrollTo({top: 0, behavior: 'smooth'});
         }
+        updateActiveGroup();
     }, 100);
+}
+
+// Ctrl/Cmd + S saves the style
+function onKeydown(event) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        // An element popup has its own Save button: do not save the style behind it
+        if (document.querySelector('.astroid-modal, .modal.show') !== null) {
+            return;
+        }
+        const saveBtn = document.getElementById('save_template_style');
+        if (saveBtn !== null && !saveBtn.disabled) {
+            saveBtn.click();
+        }
+    }
 }
 
 // Open a sub-layout in the Sub Layouts editor from another page (e.g. Layout Builder)
@@ -137,9 +216,9 @@ function saveStyle() {
 }
 </script>
 <template>
-  <Heading :config="astroid_config" :saveStatus="saveFinished" :promotion="promotion" @update:ColorMode="updateColorMode" @update:saveStyle="saveStyle" @update:saveFinished="status => (saveFinished = status)" />
+  <Heading :config="astroid_config" :saveStatus="saveFinished" :promotion="promotion" :dirty="isDirty" @update:ColorMode="updateColorMode" @update:saveStyle="saveStyle" @update:saveFinished="status => (saveFinished = status)" />
     <div class="container-xxl as-gutter mt-3 my-md-4 as-layout" :class="{'px-xxl-0': astroid_config.astroid_lib.cms_name === 'moodle'}">
-        <Sidebar :config="astroid_config" @sidebar-active="pageActive" />
+        <Sidebar :config="astroid_config" :active-page="activePage" :active-group="activeGroup" @sidebar-active="pageActive" />
         <Main :config="astroid_config"
               :page-index="pageIndex"
               :field-set_tabs="fieldSet_tabs"
@@ -147,6 +226,7 @@ function saveStyle() {
               @update:statusSave="status => (saveState = status)"
               @update:saveFinish="status => (saveFinished = status)"
               @update:switchPage="pageActive"
+              @update:dirty="state => (isDirty = state)"
         />
     </div>
 </template>

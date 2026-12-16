@@ -1,8 +1,8 @@
 <script setup>
-import {onBeforeMount, ref, reactive, inject, onUpdated} from 'vue';
+import {onBeforeMount, onBeforeUnmount, onMounted, ref, reactive, inject, onUpdated, watch} from 'vue';
 import axios from "axios";
 import Fields from './helpers/Fields.vue'
-const emit = defineEmits(['update:statusSave', 'update:saveFinish', 'update:switchPage']);
+const emit = defineEmits(['update:statusSave', 'update:saveFinish', 'update:switchPage', 'update:dirty']);
 const props = defineProps({
   config: { type: Object, default: null },
   pageIndex: { type: Object, default: null },
@@ -40,6 +40,71 @@ onBeforeMount(() => {
   });
   action_link = props.config.astroid_lib.astroid_action.replace(/\&amp\;/g, '&');
 })
+
+// Unsaved changes: the options are compared with a snapshot taken at the first user interaction,
+// so anything the fields normalise while they load is not reported as a change.
+const dirty = ref(false);
+let baseline = null;
+let nativeDirty = false;
+let dirtyTimer = null;
+function snapshot() {
+    return JSON.stringify($scope.value);
+}
+function setDirty(state) {
+    if (dirty.value !== state) {
+        dirty.value = state;
+        emit('update:dirty', state);
+    }
+}
+function captureBaseline() {
+    if (baseline === null) {
+        baseline = snapshot();
+    }
+}
+function checkDirty() {
+    if (baseline !== null) {
+        setDirty(nativeDirty || snapshot() !== baseline);
+    }
+}
+function resetDirty() {
+    clearTimeout(dirtyTimer);
+    baseline = snapshot();
+    nativeDirty = false;
+    setDirty(false);
+}
+// Fields rendered by the CMS are not bound to $scope until the style is saved
+function onNativeInput(event) {
+    const target = event.target;
+    if (target && typeof target.id === 'string' && target.id.indexOf('params_') === 0 && joomlaFields.value.includes(target.id.substring(7))) {
+        nativeDirty = true;
+        setDirty(true);
+    }
+}
+function onBeforeUnload(event) {
+    if (dirty.value) {
+        event.preventDefault();
+        event.returnValue = '';
+    }
+}
+watch($scope, () => {
+    if (baseline === null) {
+        return;
+    }
+    clearTimeout(dirtyTimer);
+    dirtyTimer = setTimeout(checkDirty, 250);
+}, {deep: true});
+onMounted(() => {
+    document.addEventListener('pointerdown', captureBaseline, true);
+    document.addEventListener('keydown', captureBaseline, true);
+    window.addEventListener('beforeunload', onBeforeUnload);
+});
+onBeforeUnmount(() => {
+    clearTimeout(dirtyTimer);
+    document.removeEventListener('pointerdown', captureBaseline, true);
+    document.removeEventListener('keydown', captureBaseline, true);
+    window.removeEventListener('beforeunload', onBeforeUnload);
+});
+
 onUpdated(()=>{
     if (props.saveState === true) {
         emit('update:statusSave', false);
@@ -62,35 +127,44 @@ function handleSaveResponse(responseData) {
         toast_msg.header= 'Style has been saved';
         toast_msg.body = 'Style '+constant.template_name+' has been saved';
         toast_msg.color = 'darkviolet';
+        resetDirty();
     } else {
-        toast_msg.header= 'Style did not saved yet';
+        toast_msg.header= 'Style could not be saved';
         toast_msg.body = responseData.message;
         toast_msg.color = 'red';
     }
     emit('update:saveFinish', true);
     toastBootstrap.show();
 }
+function handleSaveError(err) {
+    console.error(err);
+    let message = 'The request failed. Please check your connection or login session and try again.';
+    if (err && typeof err.message === 'string' && err.message !== '') {
+        message += ' (' + err.message + ')';
+    }
+    handleSaveResponse({status: 'error', message: message});
+}
 function saveStyle() {
     const action_link = constant.astroid_action.replace(/\&amp\;/g, '&');
+    // Fields rendered by the CMS are read from the page on every save, so a later edit is not lost
+    const params = Object.assign({}, $scope.value);
     joomlaFields.value.forEach(field => {
-        if (typeof $scope.value[field] === 'undefined') {
-            const el = document.getElementById('params_'+field);
-            if (el) {
-                if (el.type === 'checkbox') {
-                    $scope.value[field] = (el.checked ? 1 : 0);
-                } else {
-                    $scope.value[field] = el.value;
-                }
+        const el = document.getElementById('params_'+field);
+        if (el) {
+            if (el.type === 'checkbox') {
+                params[field] = (el.checked ? 1 : 0);
             } else {
-                $scope.value[field] = '';
+                params[field] = el.value;
             }
+        } else if (typeof params[field] === 'undefined') {
+            params[field] = '';
         }
     });
     if (constant.cms_name === `moodle`) {
         const save_method = 'local_moon_save';
         const args = {
             theme: constant.template_name,
-            params: JSON.stringify($scope.value),
+            params: JSON.stringify(params),
         };
         const requests = [
             {
@@ -106,12 +180,10 @@ function saveStyle() {
             }
         }).then((response) => {
             handleSaveResponse(response.data[0].data);
-        }).catch((err) => {
-            console.error(err);
-        });
+        }).catch(handleSaveError);
     } else {
         const formData = new FormData(); // pass data as a form;
-        formData.append('params', JSON.stringify($scope.value));
+        formData.append('params', JSON.stringify(params));
         formData.append(constant.astroid_admin_token, 1);
         axios.post(action_link, formData, {
             headers: {
@@ -119,9 +191,7 @@ function saveStyle() {
             },
         }).then((response) => {
             handleSaveResponse(response.data);
-        }).catch((err) => {
-            console.error(err);
-        });
+        }).catch(handleSaveError);
     }
 }
 function checkShow(field) {
@@ -137,13 +207,29 @@ function checkShow(field) {
   return true;
 }
 
+// Groups of a page that are shown one at a time (option-type="tab")
+function pageTabs(fieldSet) {
+  const tabs = [];
+  Object.keys(fieldSet.childs).forEach(key => {
+    const group = fieldSet.childs[key];
+    if (group['option-type'] === 'tab' && typeof group.title === 'string' && group.title !== '' && hasVisibleField(group)) {
+      tabs.push({ key: key, title: group.title });
+    }
+  });
+  return tabs;
+}
+
 function checkShowGroup(group, fieldsetName, index) {
-  let hasField = false;
   if (group['option-type'] === 'tab') {
     if (props.fieldSet_tabs[fieldsetName] !== index) {
       return false;
     }
   }
+  return hasVisibleField(group);
+}
+
+function hasVisibleField(group) {
+  let hasField = false;
   if (group.fields.length) {
     group.fields.forEach(field => {
       if (typeof field.ngShow === 'string' && checkShow(field)) {
@@ -269,19 +355,28 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
   <main class="as-main order-1">
     <form method="POST" :action="action_link" id="astroid-form">
       <input type="hidden" id="astroid-admin-token" :name="constant.astroid_admin_token" value="1" />
-      <div class="as-page ps-lg-2" :class="props.pageIndex[fieldSet.name]" v-for="fieldSet in props.config.astroid_content" :key="fieldSet.name">
-        <div :id="`astroid-page-`+index" class="as-content" v-if="Object.keys(fieldSet.childs).length > 0" v-for="(group, index) in fieldSet.childs" :key="index" v-show="checkShowGroup(group, fieldSet.name, index)">
-          <h3 v-if="group.title !== ''">{{ group.title }}<a v-if="group.help !== ``" class="link-secondary" :href="group.help" title="Help" target="_blank"><i class="fa-solid fa-circle-question fa-sm ms-2"></i></a></h3>
-          <p v-if="group.description !== ''">{{ group.description }}</p>
-          <div class="input-group mb-3" v-if="group.preset !== `none`">
-            <label :for="`preset_`+fieldSet.name+`_`+index" class="input-group-text">Load default configure</label>
-            <select class="form-select" :id="`preset_`+fieldSet.name+`_`+index" @change="selectPreset($event, group)">
-              <option value="">Select a preset</option>
-              <option v-for="(preset, preset_idx) in presets" :key="preset_idx" :value="preset.name">{{ preset.title }}</option>
-            </select>
+      <div class="as-page ps-lg-2" :class="props.pageIndex[fieldSet.name]" v-for="fieldSet in props.config.astroid_content" :key="fieldSet.name" @input="onNativeInput" @change="onNativeInput">
+        <ul v-if="pageTabs(fieldSet).length > 1" class="as-page-tabs nav nav-pills" :aria-label="fieldSet.label">
+          <li class="nav-item" v-for="tab in pageTabs(fieldSet)" :key="tab.key">
+            <button type="button" class="nav-link" :class="{'active': props.fieldSet_tabs[fieldSet.name] === tab.key}" :aria-current="props.fieldSet_tabs[fieldSet.name] === tab.key ? 'true' : null" @click="emit('update:switchPage', fieldSet.name, tab.key)">{{ tab.title }}</button>
+          </li>
+        </ul>
+        <div :id="`astroid-page-`+index" :data-group="index" class="as-content" v-if="Object.keys(fieldSet.childs).length > 0" v-for="(group, index) in fieldSet.childs" :key="index" v-show="checkShowGroup(group, fieldSet.name, index)">
+          <div class="as-group-header">
+            <div class="as-group-heading">
+              <h3 v-if="group.title" class="as-group-title">{{ group.title }}<a v-if="group.help" class="as-group-help" :href="group.help" :title="`Help: ` + group.title" :aria-label="`Help: ` + group.title" target="_blank" rel="noopener"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></a></h3>
+              <p v-if="group.description" class="as-group-description">{{ group.description }}</p>
+            </div>
+            <div class="as-group-preset" v-if="group.preset !== `none` && presets.length > 0">
+              <label :for="`preset_`+fieldSet.name+`_`+index" class="visually-hidden">Load the {{ group.title }} options from a preset</label>
+              <select class="form-select form-select-sm" :id="`preset_`+fieldSet.name+`_`+index" :title="`Load the ` + group.title + ` options from a preset`" @change="selectPreset($event, group)">
+                <option value="">Load from preset…</option>
+                <option v-for="(preset, preset_idx) in presets" :key="preset_idx" :value="preset.name">{{ preset.title }}</option>
+              </select>
+            </div>
           </div>
           <div v-if="group.fields.length > 0" class="as-group-content">
-            <div :class="(idx !== 0 && field.input.type !== 'astroidhidden' && field.input.type !== 'hidden' ? 'mt-3 pt-3 border-top': '')" v-for="(field, idx) in group.fields" :key="field.id" v-show="checkShow(field)">
+            <div :id="`as-field-`+field.name" class="as-field" :class="(idx !== 0 && field.input.type !== 'astroidhidden' && field.input.type !== 'hidden' ? 'mt-3 pt-3 border-top': '')" v-for="(field, idx) in group.fields" :key="field.id" v-show="checkShow(field)">
               <div class="row">
                 <div v-if="(field.label || field.description) && field.input.type !== `astroidheading`" class="col-sm-6 col-md-5">
                   <div v-if="(field.input.type === `astroidradio` && field.input.role !== 'switch') || (['astroidpreloaders', 'astroidmedia', 'astroidcolor', 'astroidicon', 'astroidcalendar', 'astroidgradient', 'astroidspacing', 'astroidicons', 'astroidgetpro'].includes(field.input.type))" class="form-label" v-html="(field.label + (field.input.type === `astroidgetpro` ? pro_badge : ``))"></div>
@@ -341,7 +436,6 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
         <div class="toast-header">
           <i class="me-2" :class="toast_msg.icon" :style="{ color: toast_msg.color }"></i>
           <strong class="me-auto">{{ toast_msg.header }}</strong>
-          <small>1 second ago</small>
           <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
         <div class="toast-body">{{ toast_msg.body }}</div>
