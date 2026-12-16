@@ -22,7 +22,17 @@
         font-size: 1rem;
         font-weight: 600;
     }
+    .as-builder-bar > button,
+    .as-builder-status {
+        white-space: nowrap;
+    }
+    .as-builder-status {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
     .as-builder-page {
+        flex: 0 1 auto;
         display: inline-flex;
         align-items: center;
         gap: 0.375rem;

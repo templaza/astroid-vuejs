@@ -214,12 +214,14 @@ function own(element) {
 
 // In interact mode a link of the page leads to another page of the site. The builder then goes on
 // with that page: the same layout, as that page shows it.
-const page = ref({ url: '', title: '', first: true });
+const page = ref({ url: '', title: '', path: '', first: true });
 function withoutToken(address) {
     try {
         const url = new URL(address, window.location.href);
         url.searchParams.delete('astroid_builder');
         url.hash = '';
+        // The home page has two addresses: the folder and index.php in it.
+        url.pathname = url.pathname.replace(/\/index\.php$/, '/');
         return url.href;
     } catch (error) {
         return '';
@@ -235,8 +237,23 @@ function tokenOf(address) {
         return '';
     }
 }
+// What the address says about the page, for when the title does not tell pages apart.
+function pathOf(address) {
+    try {
+        const url = new URL(withoutToken(address));
+        url.searchParams.delete('templateStyle');
+        return decodeURIComponent(url.pathname + url.search);
+    } catch (error) {
+        return '';
+    }
+}
 function firstPage() {
-    tell({ type: 'open', url: previewUrl });
+    // A frame that shows something else than a page of the builder does not listen: load anew.
+    if (frameUrl.value !== previewUrl) {
+        frameUrl.value = previewUrl;
+    } else if (frame.value) {
+        frame.value.src = previewUrl;
+    }
 }
 function onMessage(event) {
     const data = event.data;
@@ -245,7 +262,7 @@ function onMessage(event) {
     }
     if (data.type === 'ready') {
         if (typeof data.url === 'string') {
-            page.value = { url: data.url, title: typeof data.title === 'string' ? data.title : '', first: samePage(data.url, previewUrl) };
+            page.value = { url: data.url, title: typeof data.title === 'string' ? data.title : '', path: pathOf(data.url), first: samePage(data.url, previewUrl) };
         }
         const paths = {};
         (data.elements || []).filter(own).forEach(element => { paths[element.path] = true; });
@@ -274,6 +291,10 @@ function onMessage(event) {
             tell({ type: 'show', path: reveal, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
         }
         reveal = '';
+    } else if (data.type === 'leaving' && typeof data.url === 'string') {
+        // Until the next page reports, the way back stays open.
+        page.value = { url: data.url, title: '', path: pathOf(data.url), first: samePage(data.url, previewUrl) };
+        onPage.value = {};
     } else if (data.type === 'action' && data.element) {
         if (own(data.element) && data.element.path === selected.value) {
             pageAction(data.name, data.element.path);
@@ -850,7 +871,7 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
             <span v-if="!page.first" class="as-builder-page">
-                <span class="text-truncate" :title="page.title">{{ t.previewPage.replace('%s', page.title) }}</span>
+                <span class="text-truncate" :title="page.title + ' ' + page.path">{{ t.previewPage.replace('%s', page.title !== '' ? page.title : page.path) }}</span>
                 <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="first-page" :title="t.previewFirst" :aria-label="t.previewFirst" @click="firstPage"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
             </span>
             <span class="as-builder-status" role="status" aria-live="polite">{{ statusText }}</span>
