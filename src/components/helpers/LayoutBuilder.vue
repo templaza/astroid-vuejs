@@ -2,6 +2,7 @@
 import { onBeforeMount, onUpdated, ref, inject } from "vue";
 import draggable from "vuedraggable";
 import LayoutGrid from "./LayoutGrid.vue";
+import ElementIcon from "./ElementIcon.vue";
 const emit = defineEmits(['edit:Element', 'select:Element', 'update:System', 'save:Sublayout']);
 const props = defineProps(['list', 'group', 'system', 'form', 'device', 'source']);
 const layout = ref([]);
@@ -381,7 +382,7 @@ function selectLayout(element) {
             <div v-else-if="props.group === `cols` && typeof props.form[element.type] !== `undefined`" class="astroid-element card card-default card-body" :class="{'element-disabled' : !element.state}">
                 <div class="d-flex justify-content-between">
                     <div class="element-name">
-                        <div class="element-title"><i class="text-body-tertiary me-2" :class="props.form[element.type].info.icon" aria-hidden="true"></i>{{ elementTitle(element) }}<i v-if="element.type === `sublayout`" class="fa-regular fa-circle-question text-body-tertiary ms-1" :title="element.params.find((param) => param.name === 'desc').value"></i></div>
+                        <div class="element-title"><ElementIcon class="text-body-tertiary me-2" :icon="props.form[element.type].info.icon" />{{ elementTitle(element) }}<i v-if="element.type === `sublayout`" class="fa-regular fa-circle-question text-body-tertiary ms-1" :title="element.params.find((param) => param.name === 'desc').value"></i></div>
                         <div class="element-type form-text">{{ elementTypeLabel(element) }}</div>
                     </div>
                     <div class="element-toolbar">

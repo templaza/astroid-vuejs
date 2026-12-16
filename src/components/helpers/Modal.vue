@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue';
 import Fields from './Fields.vue';
+import ElementIcon from './ElementIcon.vue';
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
 const props = defineProps(['element', 'form', 'colorMode', 'layoutType']);
 const params = ref({});
@@ -115,7 +116,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
                     <button type="button" class="btn-close inverted" aria-label="Close" @click="emit('update:closeElement')"></button>
                 </div>
                 <div class="astroid-modal-heading">
-                    <i v-if="form.info && form.info.icon" :class="form.info.icon" aria-hidden="true"></i>
+                    <ElementIcon v-if="form.info && form.info.icon" :icon="form.info.icon" />
                     <span class="astroid-modal-type">{{ typeLabel }}</span>
                     <span v-if="titleLabel !== ''" class="astroid-modal-title text-truncate">{{ titleLabel }}</span>
                 </div>

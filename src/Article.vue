@@ -3,6 +3,7 @@ import { onBeforeMount, ref, provide } from 'vue';
 import axios from "axios";
 import './assets/base.scss'
 import Modal from "./components/helpers/Modal.vue";
+import ElementIcon from "./components/helpers/ElementIcon.vue";
 const props = defineProps(['config']);
 const data = props.config;
 provide('constant', data.constant);
@@ -124,7 +125,7 @@ let dataElement = typeof response.data.data === 'string' ? JSON.parse(response.d
                 <div class="article-widget card card-body border" :class="{'element-disabled' : !widget.state}">
                     <div class="d-flex justify-content-between">
                         <div class="widget-name">
-                            <div class="title"><i class="text-body-tertiary me-2" :class="data.constant.form_template[widget.type].info.icon"></i>{{ widget.params.find((param) => param.name === 'title').value }}</div>
+                            <div class="title"><ElementIcon class="text-body-tertiary me-2" :icon="data.constant.form_template[widget.type].info.icon" />{{ widget.params.find((param) => param.name === 'title').value }}</div>
                             <div class="text-body-tertiary form-text">{{ widget.type }}</div>
                             <div class="text-body-tertiary form-text">Source Data: {{ widget.source === 'article_data' ? 'In Article' : 'Template - Article Layout' }}<a v-if="widget.source === 'article_data'" @click.prevent="resetElement(widget)" href="#" class="link-body-emphasis ms-2">Reset Data</a></div>
                         </div>

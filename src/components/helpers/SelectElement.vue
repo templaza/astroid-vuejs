@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, inject } from 'vue';
 import axios from "axios";
+import ElementIcon from "./ElementIcon.vue";
 
 const emit = defineEmits(['update:closeElement', 'update:selectElement']);
 const props = defineProps(['form', 'type', 'system', 'source']);
@@ -131,7 +132,7 @@ function selectElement(addon) {
                                 </div>
                                 <div v-for="addon in addons" v-show="currentFilter === '' || addon.category.includes(currentFilter)" :class="`order-` + addon.order">
                                     <div class="addon-block card card-default card-body align-items-center justify-content-center" @click="selectElement(addon)">
-                                        <i class="fa-2x mb-2 text-body-tertiary" :class="addon.icon"></i>
+                                        <ElementIcon class="fa-2x mb-2 text-body-tertiary" :icon="addon.icon" />
                                         <div class="form-text">{{ addon.title }}</div>
                                     </div>
                                 </div>
