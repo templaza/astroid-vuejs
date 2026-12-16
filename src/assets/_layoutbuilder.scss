@@ -427,3 +427,29 @@
 .astroid-layout .responsive-devices {
     margin-bottom: 1.25rem;
 }
+
+// Device switcher with the undo / redo buttons at its right
+.as-layout-toolbar {
+    position: relative;
+    .as-layout-history {
+        position: absolute;
+        top: .375rem;
+        right: 0;
+        display: inline-flex;
+        gap: .25rem;
+        .btn {
+            --bs-btn-padding-x: .625rem;
+            &:disabled {
+                opacity: .4;
+            }
+        }
+    }
+    @media (max-width: 575.98px) {
+        .as-layout-history {
+            position: static;
+            display: flex;
+            justify-content: center;
+            margin-bottom: .75rem;
+        }
+    }
+}

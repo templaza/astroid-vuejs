@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeMount, onUpdated, reactive, ref, watch, inject } from 'vue';
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, onUpdated, reactive, ref, watch, inject } from 'vue';
 import { showAlert } from "../../services/dialog.js";
 import { MultiListSelect } from "vue-search-select"
 import axios from "axios";
@@ -78,6 +78,8 @@ onUpdated(()=>{
             ];
             activeDevice.value = layout.value.devices[0].code;
         }
+        // Another layout was loaded: its history starts here
+        resetHistory();
     }
 })
 const layout = ref([]);
@@ -141,7 +143,133 @@ watch(layout_text, (newText) => {
     if (newText !== props.modelValue) {
         emit('update:modelValue', newText);
     }
+    scheduleHistory();
 })
+
+// Undo / redo: snapshots of the layout, one per change (quick successive changes are merged)
+const HISTORY_LIMIT = 50;
+const history = ref([]);
+const historyIndex = ref(-1);
+const _toolbar = ref(null);
+let historyTimer = null;
+let userTouched = false;
+const canUndo = computed(() => historyIndex.value > 0);
+const canRedo = computed(() => historyIndex.value > -1 && historyIndex.value < history.value.length - 1);
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+const undoHint = 'Undo (' + (isMac ? '\u2318Z' : 'Ctrl+Z') + ')';
+const redoHint = 'Redo (' + (isMac ? '\u21e7\u2318Z' : 'Ctrl+Y') + ')';
+
+function resetHistory() {
+    clearTimeout(historyTimer);
+    historyTimer = null;
+    userTouched = false;
+    history.value = [layout_text.value];
+    historyIndex.value = 0;
+}
+function recordHistory() {
+    clearTimeout(historyTimer);
+    historyTimer = null;
+    const text = layout_text.value;
+    if (history.value[historyIndex.value] === text) {
+        return;
+    }
+    if (!userTouched) {
+        // The builder tidies a layout right after loading it: that is the starting point, not an edit
+        history.value = [text];
+        historyIndex.value = 0;
+        return;
+    }
+    const list = history.value.slice(0, historyIndex.value + 1);
+    list.push(text);
+    while (list.length > HISTORY_LIMIT) {
+        list.shift();
+    }
+    history.value = list;
+    historyIndex.value = list.length - 1;
+}
+function scheduleHistory() {
+    clearTimeout(historyTimer);
+    if (!userTouched) {
+        recordHistory();
+        return;
+    }
+    historyTimer = setTimeout(recordHistory, 300);
+}
+function restoreHistory(index) {
+    const data = JSON.parse(history.value[index]);
+    historyIndex.value = index;
+    system.value = {};
+    Object.keys(constant.form_template).forEach(key => {
+        if (!constant.form_template[key].info.multiple) {
+            system.value[constant.form_template[key].info.type] = true;
+        }
+    });
+    layout.value.sections = data.sections;
+    if (typeof data.devices !== 'undefined') {
+        layout.value.devices = data.devices;
+        if (!data.devices.some(device => device.code === activeDevice.value)) {
+            activeDevice.value = data.devices[0].code;
+        }
+    }
+}
+function undo() {
+    if (historyTimer !== null) {
+        recordHistory();
+    }
+    if (canUndo.value) {
+        restoreHistory(historyIndex.value - 1);
+    }
+}
+function redo() {
+    if (historyTimer !== null) {
+        recordHistory();
+    }
+    if (canRedo.value) {
+        restoreHistory(historyIndex.value + 1);
+    }
+}
+function markTouched() {
+    userTouched = true;
+}
+function onHistoryKey(event) {
+    markTouched();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+        return;
+    }
+    const key = event.key.toLowerCase();
+    const wantsUndo = key === 'z' && !event.shiftKey;
+    const wantsRedo = (key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey);
+    if (!wantsUndo && !wantsRedo) {
+        return;
+    }
+    // Only the builder on screen reacts, and never while typing or while a popup is open
+    if (!_toolbar.value || _toolbar.value.offsetParent === null) {
+        return;
+    }
+    const target = event.target;
+    if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
+        return;
+    }
+    if (_showModal.value || _showElement.value || _showGrid.value || _showSublayoutModal.value || document.querySelector('.astroid-modal, .modal.show, .as-dialog')) {
+        return;
+    }
+    event.preventDefault();
+    if (wantsUndo) {
+        undo();
+    } else {
+        redo();
+    }
+}
+onMounted(() => {
+    resetHistory();
+    document.addEventListener('pointerdown', markTouched, true);
+    document.addEventListener('keydown', onHistoryKey);
+});
+onBeforeUnmount(() => {
+    clearTimeout(historyTimer);
+    document.removeEventListener('pointerdown', markTouched, true);
+    document.removeEventListener('keydown', onHistoryKey);
+});
 const element = ref({});
 const form_template = ref({});
 function editElement(el) {
@@ -418,6 +546,7 @@ async function saveSublayout() {
 }
 </script>
 <template>
+    <div class="as-layout-toolbar" ref="_toolbar">
     <div class="astroid-btn-group responsive-devices text-center" role="group" aria-label="Responsive Devices">
         <span v-for="(option, idx) in layout.devices" :key="idx">
             <input type="radio" class="btn-check" v-model="activeDevice" :id="props.field.input.id+`responsive-device-`+option.code" :value="option.code" autocomplete="off">
@@ -426,6 +555,11 @@ async function saveSublayout() {
         <span>
             <button class="layout-config btn btn-sm btn-as btn-outline-secondary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_selectDevices`"><i class="fas fa-cog"></i></button>
         </span>
+    </div>
+    <div class="as-layout-history" role="group" aria-label="Undo and redo">
+        <button type="button" class="btn btn-sm btn-as btn-outline-secondary" :disabled="!canUndo" :title="undoHint" aria-label="Undo" @click.prevent="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-as btn-outline-secondary" :disabled="!canRedo" :title="redoHint" aria-label="Redo" @click.prevent="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+    </div>
     </div>
     <div class="modal fade" :id="props.field.input.id+`_selectDevices`" tabindex="-1" aria-labelledby="selectDevicesLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
