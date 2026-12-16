@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
 const props = defineProps(['element']);
 const grids = [
@@ -37,8 +39,8 @@ function chooseGrid(grid) {
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Select a Grid Layout</h5>
-                    <button type="button" class="btn-close" aria-label="Close" @click="emit('update:closeElement', id)"></button>
+                    <h5 class="modal-title">{{ t('ASTROID_MANAGER_SELECT_GRID_LAYOUT', 'Select a Grid Layout') }}</h5>
+                    <button type="button" class="btn-close" :aria-label="t('JCLOSE', 'Close')" @click="emit('update:closeElement', id)"></button>
                 </div>
 
                 <div class="modal-body p-3">

@@ -1,4 +1,6 @@
 <script setup>
+import { translate } from "./services/language.js";
+import { setDialogLabels } from "./services/dialog.js";
 import Heading from "@/components/Heading.vue";
 import {nextTick, onBeforeMount, onBeforeUnmount, onMounted, provide, ref} from "vue";
 import { createApi } from './services/api';
@@ -18,6 +20,13 @@ const promotion = ref(null);
 provide('theme', theme);
 provide('constant', astroid_config.astroid_lib);
 provide('language', astroid_config.astroid_lang);
+setDialogLabels({
+    cancel: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_CANCEL', 'Cancel'),
+    ok: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_OK', 'OK'),
+    yes: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_YES', 'Yes'),
+    confirm: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_CONFIRM_LABEL', 'Please confirm'),
+    notice: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_NOTICE_LABEL', 'Notice'),
+});
 provide('api', api);
 provide('promotion', promotion);
 const utilities = Utilities();

@@ -7,6 +7,8 @@ import LayoutBuilder from "./LayoutBuilder.vue";
 import Modal from "./Modal.vue";
 import SelectElement from "./SelectElement.vue";
 import LayoutGrid from "./LayoutGrid.vue";
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue', 'update:subLayouts', 'update:Preset']);
 const props = defineProps({
     modelValue: { type: String, default: '' },
@@ -123,7 +125,7 @@ function onSelectDevice(items, lastSelectItem) {
         layout.value.devices = items
         activeDevice.value = layout.value.devices[0].code;
     } else {
-        showAlert('At least one device must stay enabled.');
+        showAlert(t('ASTROID_MANAGER_DEVICE_REQUIRED', 'At least one device must stay enabled.'));
     }
 }
 
@@ -156,8 +158,8 @@ let userTouched = false;
 const canUndo = computed(() => historyIndex.value > 0);
 const canRedo = computed(() => historyIndex.value > -1 && historyIndex.value < history.value.length - 1);
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
-const undoHint = 'Undo (' + (isMac ? '\u2318Z' : 'Ctrl+Z') + ')';
-const redoHint = 'Redo (' + (isMac ? '\u21e7\u2318Z' : 'Ctrl+Y') + ')';
+const undoHint = t('ASTROID_MANAGER_UNDO_SHORTCUT', 'Undo (%s)', isMac ? '\u2318Z' : 'Ctrl+Z');
+const redoHint = t('ASTROID_MANAGER_REDO_SHORTCUT', 'Redo (%s)', isMac ? '\u21e7\u2318Z' : 'Ctrl+Y');
 
 function resetHistory() {
     clearTimeout(historyTimer);
@@ -495,7 +497,7 @@ function handleSaveResponse(responseData) {
 }
 async function saveSublayout() {
     if (!formInfo.title) {
-        await showAlert('Enter a title for the layout.');
+        await showAlert(t('ASTROID_MANAGER_LAYOUT_TITLE_REQUIRED', 'Enter a title for the layout.'));
         _subFormTitle.value.focus();
         return false;
     }
@@ -547,7 +549,7 @@ async function saveSublayout() {
 </script>
 <template>
     <div class="as-layout-toolbar" ref="_toolbar">
-    <div class="astroid-btn-group responsive-devices text-center" role="group" aria-label="Responsive Devices">
+    <div class="astroid-btn-group responsive-devices text-center" role="group" :aria-label="t('ASTROID_MANAGER_RESPONSIVE_DEVICES', 'Responsive Devices')">
         <span v-for="(option, idx) in layout.devices" :key="idx">
             <input type="radio" class="btn-check" v-model="activeDevice" :id="props.field.input.id+`responsive-device-`+option.code" :value="option.code" autocomplete="off">
             <label class="btn btn-sm btn-as btn-outline-secondary" data-bs-toggle="tooltip" :data-bs-title="option.title" :for="props.field.input.id+`responsive-device-`+option.code"><i class="fa-xl" :class="option.icon"></i></label>
@@ -556,28 +558,28 @@ async function saveSublayout() {
             <button class="layout-config btn btn-sm btn-as btn-outline-secondary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_selectDevices`"><i class="fas fa-cog"></i></button>
         </span>
     </div>
-    <div class="as-layout-history" role="group" aria-label="Undo and redo">
-        <button type="button" class="btn btn-sm btn-as btn-outline-secondary" :disabled="!canUndo" :title="undoHint" aria-label="Undo" @click.prevent="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-        <button type="button" class="btn btn-sm btn-as btn-outline-secondary" :disabled="!canRedo" :title="redoHint" aria-label="Redo" @click.prevent="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+    <div class="as-layout-history" role="group" :aria-label="t('ASTROID_MANAGER_UNDO_AND_REDO', 'Undo and redo')">
+        <button type="button" class="btn btn-sm btn-as btn-outline-secondary" :disabled="!canUndo" :title="undoHint" :aria-label="t('ASTROID_MANAGER_UNDO', 'Undo')" @click.prevent="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-as btn-outline-secondary" :disabled="!canRedo" :title="redoHint" :aria-label="t('ASTROID_MANAGER_REDO', 'Redo')" @click.prevent="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
     </div>
     </div>
     <div class="modal fade" :id="props.field.input.id+`_selectDevices`" tabindex="-1" aria-labelledby="selectDevicesLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title fs-5" id="selectDevicesLabel">Layout Configurations</h3>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h3 class="modal-title fs-5" id="selectDevicesLabel">{{ t('ASTROID_MANAGER_LAYOUT_CONFIGURATIONS', 'Layout Configurations') }}</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')"></button>
                 </div>
                 <div class="modal-body">
                     <div>
-                        <label :for="props.field.id+`-responsive-device-select`" class="form-label">Select your devices</label>
+                        <label :for="props.field.id+`-responsive-device-select`" class="form-label">{{ t('ASTROID_MANAGER_SELECT_DEVICES', 'Select your devices') }}</label>
                         <multi-list-select
                             :list="responsive"
                             option-value="code"
                             option-text="title"
                             :id="props.field.id+`-responsive-device-select`"
                             :selected-items="layout.devices"
-                            placeholder="Select a device"
+                            :placeholder="t('ASTROID_MANAGER_SELECT_DEVICE', 'Select a device')"
                             @select="onSelectDevice"
                         >
                         </multi-list-select>
@@ -587,7 +589,7 @@ async function saveSublayout() {
         </div>
     </div>
     <div v-if="(typeof layout.sections === 'undefined' || layout.sections.length === 0)" class="text-center">
-        <button class="btn btn-lg btn-as btn-as-primary mt-4" :class="{'btn-primary' : props.source === 'joomla_module'}" @click.prevent="_showGrid = true"><i class="fa-solid fa-plus me-2"></i>Add Section</button>
+        <button class="btn btn-lg btn-as btn-as-primary mt-4" :class="{'btn-primary' : props.source === 'joomla_module'}" @click.prevent="_showGrid = true"><i class="fa-solid fa-plus me-2"></i>{{ t('ASTROID_MANAGER_ADD_SECTION', 'Add Section') }}</button>
         <Transition name="fade">
             <LayoutGrid v-if="_showGrid" @update:close-element="_showGrid = false" @update:saveElement="addGrid" />
         </Transition>
@@ -613,8 +615,8 @@ async function saveSublayout() {
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h3 class="modal-title fs-5" :id="props.field.input.id+`_saveLayoutLabel`">Layout Information</h3>
-                        <button type="button" class="btn-close" aria-label="Close" @click="_showSublayoutModal = false"></button>
+                        <h3 class="modal-title fs-5" :id="props.field.input.id+`_saveLayoutLabel`">{{ t('ASTROID_MANAGER_LAYOUT_INFORMATION', 'Layout Information') }}</h3>
+                        <button type="button" class="btn-close" :aria-label="t('JCLOSE', 'Close')" @click="_showSublayoutModal = false"></button>
                     </div>
                     <div class="modal-body">
                         <div>
@@ -636,7 +638,7 @@ async function saveSublayout() {
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-sm btn-as btn-as-light" aria-label="Close" :disabled="save_disabled" @click="_showSublayoutModal = false">{{ language.ASTROID_BACK }}</button>
+                        <button type="button" class="btn btn-sm btn-as btn-as-light" :aria-label="t('JCLOSE', 'Close')" :disabled="save_disabled" @click="_showSublayoutModal = false">{{ language.ASTROID_BACK }}</button>
                         <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="saveSublayout()" :disabled="save_disabled" v-html="language.JSAVE"></button>
                     </div>
                 </div>
@@ -649,7 +651,7 @@ async function saveSublayout() {
                 <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
                 <strong class="me-auto">{{ toast_msg.header }}</strong>
                 <small>1 second ago</small>
-                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
             </div>
             <div class="toast-body">
                 {{ toast_msg.body }}

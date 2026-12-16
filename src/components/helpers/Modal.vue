@@ -3,6 +3,8 @@ import { computed, onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue';
 import { askConfirm } from "../../services/dialog.js";
 import Fields from './Fields.vue';
 import ElementIcon from './ElementIcon.vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
 const props = defineProps(['element', 'form', 'colorMode', 'layoutType']);
 const params = ref({});
@@ -87,8 +89,8 @@ function storeParams() {
 }
 async function saveModal() {
     if (subFormOpen.value.value) {
-        const message = `${subFormOpen.value.name} has not been saved. Are you sure to save the subform?`;
-        if (await askConfirm(message, { confirmText: 'Save' })) {
+        const message = t('ASTROID_MANAGER_SUBFORM_UNSAVED_CONFIRM', '%s has not been saved. Save it now?', subFormOpen.value.name);
+        if (await askConfirm(message, { confirmText: t('JSAVE', 'Save') })) {
             actSave.value = true;
             setTimeout(() => {
                 storeParams();
@@ -114,7 +116,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="position-absolute top-0 end-0 p-3">
-                    <button type="button" class="btn-close inverted" aria-label="Close" @click="emit('update:closeElement')"></button>
+                    <button type="button" class="btn-close inverted" :aria-label="t('JCLOSE', 'Close')" @click="emit('update:closeElement')"></button>
                 </div>
                 <div class="astroid-modal-heading">
                     <ElementIcon v-if="form.info && form.info.icon" :icon="form.info.icon" />
@@ -156,8 +158,8 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-as btn-as-light" @click="emit('update:closeElement')">Close</button>
-                    <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click="saveModal">Save changes</button>
+                    <button type="button" class="btn btn-sm btn-as btn-as-light" @click="emit('update:closeElement')">{{ t('JCLOSE', 'Close') }}</button>
+                    <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click="saveModal">{{ t('ASTROID_MANAGER_SAVE_CHANGES', 'Save changes') }}</button>
                 </div>
             </div>
         </div>

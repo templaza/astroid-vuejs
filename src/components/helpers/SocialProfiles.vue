@@ -3,6 +3,8 @@ import { computed, onMounted, onUpdated, ref, watch } from 'vue';
 import { askConfirm } from "../../services/dialog.js";
 import { ColorPicker } from 'vue-color-kit'
 import draggable from "vuedraggable";
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
 const socialSearch = ref('');
@@ -38,7 +40,7 @@ watch(list_text, (newText) => {
     }
 })
 async function removeAt(idx) {
-    if (await askConfirm('Remove this social profile?', { confirmText: 'Remove', danger: true })) {
+    if (await askConfirm(t('ASTROID_MANAGER_REMOVE_SOCIAL_CONFIRM', 'Remove this social profile?'), { confirmText: t('ASTROID_MANAGER_REMOVE', 'Remove'), danger: true })) {
         list.value.splice(idx, 1);
     }
 }

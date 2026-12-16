@@ -3,6 +3,8 @@ import axios from "axios";
 import { askConfirm, showAlert } from "../../services/dialog.js";
 import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount, onMounted, onBeforeUnmount} from "vue";
 import Layout from "./Layout.vue";
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts', 'update:hasUnsaved']);
 const props = defineProps({
     modelValue: { type: String, default: '' },
@@ -226,10 +228,10 @@ function requestLayout(filename = '') {
 async function editLayout(filename = '') {
     if (filename !== '') {
         if (isInlineLayout.value) {
-            showAlert('Save your current layout as Default before switching to another layout.');
+            showAlert(t('ASTROID_MANAGER_SAVE_DEFAULT_FIRST', 'Save your current layout as Default before switching to another layout.'));
             return true;
         }
-        if (selected_layout.value === '' && (isMain || editItem.value) && !(await askConfirm('Your current layout has not been saved. Switch to "' + filename + '" anyway?', { confirmText: 'Switch layout' }))) {
+        if (selected_layout.value === '' && (isMain || editItem.value) && !(await askConfirm(t('ASTROID_MANAGER_SWITCH_LAYOUT_CONFIRM', 'Your current layout has not been saved. Switch to "%s" anyway?', filename), { confirmText: t('ASTROID_MANAGER_SWITCH_LAYOUT', 'Switch layout') }))) {
             return true;
         }
         if (filename !== selected_layout.value) {
@@ -268,7 +270,7 @@ async function editLayout(filename = '') {
 
 async function loadDefault() {
     if (isMain) {
-        if (!(await askConfirm('This will reset your current layout to the default settings.', { confirmText: 'Reset layout', danger: true }))) {
+        if (!(await askConfirm(t('ASTROID_MANAGER_RESET_LAYOUT_CONFIRM', 'This will reset your current layout to the default settings.'), { confirmText: t('ASTROID_MANAGER_RESET_LAYOUT', 'Reset layout'), danger: true }))) {
             return true;
         }
         reloadLayout.value = true;
@@ -354,7 +356,7 @@ function handleSaveResponse(responseData, action) {
 async function saveLayout(action = 'save') {
     if (formInfo.title === '') {
         if (action === 'save_dialog') {
-            await showAlert('Enter a title for the layout.');
+            await showAlert(t('ASTROID_MANAGER_LAYOUT_TITLE_REQUIRED', 'Enter a title for the layout.'));
             _formTitle.value.focus();
         } else {
             document.getElementById(props.field.input.id+`_saveLayout_opendialog`).click();
@@ -449,7 +451,7 @@ function handleDeleteLayoutResponse(responseData) {
     const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
     if (responseData.status === 'success') {
         toast_msg.icon = 'fa-solid fa-rocket';
-        toast_msg.header = 'Layouts deleted.';
+        toast_msg.header = t('ASTROID_MANAGER_LAYOUTS_DELETED', 'Layouts deleted.');
         toast_msg.body = responseData.message;
         toast_msg.color = 'green';
         callAjax();
@@ -465,7 +467,7 @@ async function deleteLayout(item = null) {
     if (item !== null) {
         checklist.value = [item.name];
     }
-    if (checklist.value.length && await askConfirm(language.JGLOBAL_CONFIRM_DELETE, { confirmText: 'Delete', danger: true })) {
+    if (checklist.value.length && await askConfirm(language.JGLOBAL_CONFIRM_DELETE, { confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true })) {
         if (constant.cms_name === 'moodle') {
             const response = await api.moodleRequest('local_moon_delete_layout', {
                 theme: constant.template_name,
@@ -573,12 +575,12 @@ function markAsDefault(name = '') {
 
 function importLayout() {
     if (importFiles.value === null || importFiles.value.length === 0) {
-        showAlert('Select a JSON file to import.');
+        showAlert(t('ASTROID_MANAGER_IMPORT_FILE_REQUIRED', 'Select a JSON file to import.'));
         return true;
     }
     const file = importFiles.value[0];
     if (file.type !== 'application/json') {
-        showAlert('Select a valid JSON file to import.');
+        showAlert(t('ASTROID_MANAGER_IMPORT_FILE_INVALID', 'Select a valid JSON file to import.'));
         return true;
     }
     const reader = new FileReader();
@@ -596,7 +598,7 @@ function importLayout() {
             resetImportInput();
             document.getElementById(props.field.input.id+`_importLayout_close`).click();
         } catch (e) {
-            showAlert('Invalid JSON file format.');
+            showAlert(t('ASTROID_MANAGER_IMPORT_FORMAT_INVALID', 'Invalid JSON file format.'));
         }
     };
     reader.readAsText(file);
@@ -669,13 +671,13 @@ function isSystemLayout(name) {
                             <div class="element-toolbar d-flex align-items-center">
                                 <ul class="nav">
                                     <li class="nav-item">
-                                        <a class="nav-link py-0 ps-3 pe-1" href="#" title="Edit Element" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
+                                        <a class="nav-link py-0 ps-3 pe-1" href="#" :title="t('ASTROID_MANAGER_EDIT_ELEMENT', 'Edit Element')" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
                                     </li>
                                     <li v-if="isMain && constant.cms_name === `moodle` && item.layout === `custom`" class="nav-item">
                                         <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" title="Page url" target="_blank"><i class="fas fa-link"></i></a>
                                     </li>
                                     <li class="nav-item">
-                                        <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" title="Remove Element"><i class="fas fa-trash-alt"></i></a>
+                                        <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" :title="t('ASTROID_MANAGER_REMOVE_ELEMENT', 'Remove Element')"><i class="fas fa-trash-alt"></i></a>
                                     </li>
                                 </ul>
                             </div>
@@ -694,7 +696,7 @@ function isSystemLayout(name) {
             </div>
         </div>
         <div v-else class="astroid-layout px-2">
-            <h6>Layouts:<a v-if="props.field.help !== ``" class="link-secondary" :href="props.field.help" title="Help" target="_blank"><i class="fa-solid fa-circle-question fa-sm ms-1"></i></a></h6>
+            <h6>Layouts:<a v-if="props.field.help !== ``" class="link-secondary" :href="props.field.help" :title="t('JHELP', 'Help')" target="_blank"><i class="fa-solid fa-circle-question fa-sm ms-1"></i></a></h6>
             <div class="layout-toolbar card card-body">
                 <div class="row row-cols-auto g-2">
                     <div v-for="item in items">
@@ -735,7 +737,7 @@ function isSystemLayout(name) {
                     <div class="modal-content">
                         <div class="modal-header">
                             <h3 class="modal-title fs-5" :id="props.field.input.id+`_saveLayoutLabel`">{{ language.TPL_ASTROID_LAYOUT_INFO }}</h3>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" :id="props.field.input.id+`_saveLayout_close`"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')" :id="props.field.input.id+`_saveLayout_close`"></button>
                         </div>
                         <div class="modal-body">
                             <div>
@@ -767,8 +769,8 @@ function isSystemLayout(name) {
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button v-if="formInfo.name !== `` && !formInfo.default" type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" data-bs-dismiss="modal" aria-label="Close" :disabled="save_disabled" v-html="language.JAPPLY"></button>
-                            <button v-if="formInfo.name === `` || formInfo.default" type="button" class="btn btn-sm btn-as btn-as-light" data-bs-dismiss="modal" aria-label="Close" :disabled="save_disabled">{{ language.ASTROID_BACK }}</button>
+                            <button v-if="formInfo.name !== `` && !formInfo.default" type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')" :disabled="save_disabled" v-html="language.JAPPLY"></button>
+                            <button v-if="formInfo.name === `` || formInfo.default" type="button" class="btn btn-sm btn-as btn-as-light" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')" :disabled="save_disabled">{{ language.ASTROID_BACK }}</button>
                             <button v-if="formInfo.name === `` || formInfo.default" type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="saveLayout('save_dialog')" :disabled="save_disabled" v-html="language.JSAVE"></button>
                         </div>
                     </div>
@@ -776,7 +778,7 @@ function isSystemLayout(name) {
             </div>
             <div v-if="!isInlineLayout" class="as-sublayout-bottom-toolbox sticky-bottom bg-body-tertiary px-4 py-3 border border-bottom-0 rounded-top-3 mt-5">
                 <template v-if="isMain">
-                    <a href="#" @click.prevent="saveLayout(formInfo.name !== `` ? 'apply' : 'new')" class="btn btn-sm btn-as btn-as-primary me-2" title="Save this layout" :disabled="save_disabled" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>`+language.JAPPLY"></a>
+                    <a href="#" @click.prevent="saveLayout(formInfo.name !== `` ? 'apply' : 'new')" class="btn btn-sm btn-as btn-as-primary me-2" :title="t('ASTROID_MANAGER_SAVE_THIS_LAYOUT', 'Save this layout')" :disabled="save_disabled" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>`+language.JAPPLY"></a>
                     <a v-if="formInfo.name !== `` && formInfo.name !== props.modelValue" href="#" class="btn btn-sm btn-as btn-as-light me-2" @click.prevent="markAsDefault()" :disabled="save_disabled">Mark as Default</a>
                 </template>
                 <template v-else>
@@ -785,7 +787,7 @@ function isSystemLayout(name) {
                 </template>
                 <a v-if="formInfo.name !== ``" href="#" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_saveLayout`" class="btn btn-sm btn-as btn-as-light me-2" :disabled="save_disabled">{{ language.TPL_ASTROID_EDIT_INFO }}</a>
                 <a v-if="canLoadDefault" href="#" @click.prevent="loadDefault()" class="btn btn-sm btn-as btn-as-light me-2" :disabled="save_disabled">{{ language.TPL_ASTROID_LOAD_DEFAULT_SETTINGS }}</a>
-                <div v-if="!isMain || formInfo.name !== ``" class="btn-group me-2" role="group" aria-label="Import / Export">
+                <div v-if="!isMain || formInfo.name !== ``" class="btn-group me-2" role="group" :aria-label="t('ASTROID_MANAGER_IMPORT_EXPORT', 'Import / Export')">
                     <button type="button" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_importLayout`" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled"><i class="fa-solid fa-file-import me-2"></i>Import</button>
                     <button v-if="formInfo.name !== ``" type="button" @click.prevent="exportLayout()" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled"><i class="fa-solid fa-file-export me-2"></i>Export</button>
                 </div>
@@ -796,7 +798,7 @@ function isSystemLayout(name) {
                     <div class="modal-content">
                         <div class="modal-header">
                             <h3 class="modal-title fs-5" :id="props.field.input.id+`_importLayoutLabel`">Import</h3>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" :id="props.field.input.id+`_importLayout_close`"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')" :id="props.field.input.id+`_importLayout_close`"></button>
                         </div>
                         <div class="modal-body">
                             <div>
@@ -807,7 +809,7 @@ function isSystemLayout(name) {
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-sm btn-as btn-as-light" data-bs-dismiss="modal" aria-label="Close" :disabled="save_disabled">{{ language.ASTROID_BACK }}</button>
+                            <button type="button" class="btn btn-sm btn-as btn-as-light" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')" :disabled="save_disabled">{{ language.ASTROID_BACK }}</button>
                             <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="importLayout('save_dialog')" :disabled="save_disabled" v-html="language.JSAVE"></button>
                         </div>
                     </div>
@@ -821,7 +823,7 @@ function isSystemLayout(name) {
                     <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
                     <strong class="me-auto">{{ toast_msg.header }}</strong>
                     <small>1 second ago</small>
-                    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
                 </div>
                 <div v-if="isMain" class="toast-body" v-html="toast_msg.body"></div>
                 <div v-else class="toast-body">{{ toast_msg.body }}</div>

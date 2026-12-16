@@ -2,6 +2,8 @@
 import { onMounted, ref, inject } from 'vue';
 import axios from "axios";
 import ElementIcon from "./ElementIcon.vue";
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:closeElement', 'update:selectElement']);
 const props = defineProps(['form', 'type', 'system', 'source']);
@@ -110,7 +112,7 @@ function selectElement(addon) {
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">{{ title }}</h5>
-                    <button type="button" class="btn-close" aria-label="Close" @click="emit('update:closeElement')"></button>
+                    <button type="button" class="btn-close" :aria-label="t('JCLOSE', 'Close')" @click="emit('update:closeElement')"></button>
                 </div>
 
                 <div class="modal-body p-3">
@@ -118,7 +120,7 @@ function selectElement(addon) {
                         <div v-if="props.type !== `loadSublayout`" class="col-lg-auto col-12">
                             <ul class="astroid-element-nav nav nav-pills flex-column">
                                 <li class="nav-item" :class="{'active' : currentFilter === ''}">
-                                    <a class="nav-link" href="#" @click.prevent="currentFilter = ''">All<span class="form-text">{{ addons.length }}</span></a>
+                                    <a class="nav-link" href="#" @click.prevent="currentFilter = ''">{{ t('JALL', 'All') }}<span class="form-text">{{ addons.length }}</span></a>
                                 </li>
                                 <li class="nav-item" v-for="filter in filters" :class="{'active' : currentFilter === filter}">
                                     <a class="nav-link" href="#" @click.prevent="currentFilter = filter">{{ filter }}<span class="form-text">{{ counter[filter] }}</span></a>

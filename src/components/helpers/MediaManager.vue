@@ -3,6 +3,8 @@ import { onMounted, onUpdated, ref, inject, reactive } from 'vue';
 import { askConfirm, showAlert } from "../../services/dialog.js";
 import axios from "axios";
 import DropZone from './DropZone.vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
@@ -201,7 +203,7 @@ function initFormEdit(type, item = null) {
 }
 async function createFolder() {
     if (newFolderName.value.trim() === '') {
-        await showAlert('Enter a folder name.');
+        await showAlert(t('ASTROID_MANAGER_FOLDER_NAME_REQUIRED', 'Enter a folder name.'));
         newFolderInput.value.focus();
         return false;
     }
@@ -240,7 +242,7 @@ async function createFolder() {
 }
 async function rename() {
     if (newFolderName.value.trim() === '') {
-        await showAlert('Enter a name.');
+        await showAlert(t('ASTROID_MANAGER_NAME_REQUIRED', 'Enter a name.'));
         newFolderInput.value.focus();
         return false;
     }
@@ -282,7 +284,7 @@ async function rename() {
 }
 
 async function remove(item) {
-    if (!(await askConfirm('This item will be deleted. This cannot be undone.', { confirmText: 'Delete', danger: true }))) {
+    if (!(await askConfirm(t('ASTROID_MANAGER_DELETE_MEDIA_CONFIRM', 'This item will be deleted. This cannot be undone.'), { confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true }))) {
         return false;
     }
 
