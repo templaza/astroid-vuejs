@@ -50,7 +50,9 @@ const reloadLayout = ref(false);
 const editItem = ref(false);
 const selectedLayouts = ref([]);
 const _formTitle = ref(null);
-const checkAll = ref(false);
+// Header checkbox: checked when every layout is selected, indeterminate when only some are
+const checkAll = computed(() => items.value.length > 0 && checklist.value.length === items.value.length);
+const checkSome = computed(() => checklist.value.length > 0 && !checkAll.value);
 
 // The default main layout is kept as JSON in the field value until it is saved as a named layout
 const isInlineLayout = computed(() => isMain && utilities.isJsonString(props.modelValue));
@@ -454,6 +456,7 @@ function handleDeleteLayoutResponse(responseData) {
         toast_msg.header = t('ASTROID_MANAGER_LAYOUTS_DELETED', 'Layouts deleted.');
         toast_msg.body = responseData.message;
         toast_msg.color = 'green';
+        checklist.value = [];
         callAjax();
     } else {
         toast_msg.icon = 'fa-regular fa-face-sad-tear';
@@ -464,17 +467,28 @@ function handleDeleteLayoutResponse(responseData) {
     toastBootstrap.show();
 }
 async function deleteLayout(item = null) {
-    if (item !== null) {
-        checklist.value = [item.name];
+    // Deleting from a row must not change which rows are ticked
+    const targets = item !== null ? [item.name] : [...checklist.value];
+    if (!targets.length) {
+        return;
     }
-    if (checklist.value.length && await askConfirm(language.JGLOBAL_CONFIRM_DELETE, { confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true })) {
+    let question = language.JGLOBAL_CONFIRM_DELETE;
+    if (targets.length === 1) {
+        const target = items.value.find(layoutItem => layoutItem.name === targets[0]);
+        if (target && target.title) {
+            question = t('ASTROID_MANAGER_DELETE_LAYOUT_NAMED', 'Delete the layout “%s”?', target.title);
+        }
+    } else {
+        question = t('ASTROID_MANAGER_DELETE_LAYOUTS_COUNT', 'Delete the %s selected layouts?', targets.length);
+    }
+    if (await askConfirm(question, { title: language.TPL_ASTROID_DELETE_LAYOUT, confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true })) {
         if (constant.cms_name === 'moodle') {
             const response = await api.moodleRequest('local_moon_delete_layout', {
                 theme: constant.template_name,
                 task: 'delete_layouts',
                 filearea: props.type,
                 itemid: 0,
-                layouts: checklist.value
+                layouts: targets
             });
             if (Array.isArray(response.data) && response.data[0] && response.data[0].error === false && response.data[0].data.status === 'success') {
                 handleDeleteLayoutResponse(response.data[0].data);
@@ -483,7 +497,7 @@ async function deleteLayout(item = null) {
             let url = constant.site_url+"administrator/index.php?option=com_ajax&astroid=deletelayouts&ts="+Date.now();
             const formData = new FormData(); // pass data as a form
             formData.append(constant.astroid_admin_token, 1);
-            checklist.value.forEach(element => {
+            targets.forEach(element => {
                 formData.append('layouts[]', element);
             });
             formData.append('template', constant.tpl_template_name);
@@ -634,12 +648,10 @@ function typeChange() {
 }
 
 function checkAllList() {
-    checklist.value = [];
-    if (!checkAll.value) {
-        items.value.forEach(element => {
-            checklist.value.push(element.name);
-        });
-    }
+    checklist.value = checkAll.value ? [] : items.value.map(element => element.name);
+}
+function hideBrokenImage(event) {
+    event.target.classList.add('d-none');
 }
 function isSystemLayout(name) {
     return constant.cms_name === `joomla` || Object.prototype.hasOwnProperty.call(constant.layouts ?? {}, name);
@@ -651,10 +663,10 @@ function isSystemLayout(name) {
             <div v-if="items.length === 0">
                 <div class="alert alert-info" role="alert">{{ language.TPL_ASTROID_NO_LAYOUT_INFO }}</div>
             </div>
-            <table v-else class="table table-hover">
+            <table v-else class="table table-hover align-middle as-layout-list">
                 <thead>
                 <tr>
-                    <th scope="col" width="1%"><input class="form-check-input" type="checkbox" value="" v-model="checkAll" @click="checkAllList"></th>
+                    <th scope="col" width="1%"><input class="form-check-input" type="checkbox" :checked="checkAll" :indeterminate="checkSome" :aria-label="t('ASTROID_MANAGER_SELECT_ALL', 'Select all')" @change="checkAllList"></th>
                     <th scope="col">{{ language.JGLOBAL_TITLE }}</th>
                     <th scope="col" v-if="isMain && constant.cms_name === `moodle`">{{ language.type }}</th>
                     <th scope="col">{{ language.JGLOBAL_DESCRIPTION }}</th>
@@ -663,21 +675,21 @@ function isSystemLayout(name) {
                 </tr>
                 </thead>
                 <tbody>
-                <tr v-for="(item, index) in items" class="astroid-element">
-                    <td scope="row"><input class="form-check-input" type="checkbox" :value="item.name" v-model="checklist"></td>
+                <tr v-for="(item, index) in items" :key="item.name" class="astroid-element" :class="{'table-active': checklist.includes(item.name)}">
+                    <td><input class="form-check-input" type="checkbox" :value="item.name" v-model="checklist" :aria-label="t('ASTROID_MANAGER_SELECT_ITEM', 'Select %s', item.title)"></td>
                     <td>
                         <div class="d-flex">
-                            <a href="#" :title="`Edit: ` + item.title" class="link-body-emphasis link-offset-2 link-underline-opacity-0 link-underline-opacity-75-hover" @click.prevent="editLayout(item.name)" v-html="(typeof layouts[item.name] !== 'undefined' && layouts[item.name].status === `updated` ? item.title + '<span class=\'badge text-bg-warning ms-2\'>'+language.ASTROID_DRAFT+'</span>' : item.title)"></a>
+                            <a href="#" :title="t('ASTROID_MANAGER_EDIT_LAYOUT', 'Edit layout')" class="link-body-emphasis link-offset-2 link-underline-opacity-0 link-underline-opacity-75-hover" @click.prevent="editLayout(item.name)">{{ item.title }}<span v-if="typeof layouts[item.name] !== 'undefined' && layouts[item.name].status === `updated`" class="badge text-bg-warning ms-2">{{ language.ASTROID_DRAFT }}</span></a>
                             <div class="element-toolbar d-flex align-items-center">
                                 <ul class="nav">
                                     <li class="nav-item">
-                                        <a class="nav-link py-0 ps-3 pe-1" href="#" :title="t('ASTROID_MANAGER_EDIT_ELEMENT', 'Edit Element')" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
+                                        <a class="nav-link py-0 ps-3 pe-1" href="#" :title="t('ASTROID_MANAGER_EDIT_LAYOUT', 'Edit layout')" :aria-label="t('ASTROID_MANAGER_EDIT_LAYOUT', 'Edit layout')" @click.prevent="editLayout(item.name)"><i class="fas fa-edit" aria-hidden="true"></i></a>
                                     </li>
                                     <li v-if="isMain && constant.cms_name === `moodle` && item.layout === `custom`" class="nav-item">
                                         <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" :title="t('ASTROID_MANAGER_PAGE_URL', 'Page url')" target="_blank"><i class="fas fa-link"></i></a>
                                     </li>
                                     <li class="nav-item">
-                                        <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" :title="t('ASTROID_MANAGER_REMOVE_ELEMENT', 'Remove Element')"><i class="fas fa-trash-alt"></i></a>
+                                        <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" :title="language.TPL_ASTROID_DELETE_LAYOUT" :aria-label="language.TPL_ASTROID_DELETE_LAYOUT"><i class="fas fa-trash-alt" aria-hidden="true"></i></a>
                                     </li>
                                 </ul>
                             </div>
@@ -686,13 +698,14 @@ function isSystemLayout(name) {
                     <td v-if="isMain && constant.cms_name === `moodle`">{{ item.layout }}</td>
                     <td>{{ item.desc }}</td>
                     <td v-if="isMain"><a v-if="isSystemLayout(item.name)" :class="{'link-secondary':item.name !== props.modelValue, 'link-warning':item.name === props.modelValue}" href="#" @click.prevent="markAsDefault(item.name)"><i class="fa-solid fa-star"></i></a></td>
-                    <td v-else><img v-if="item.thumbnail !== ``" class="img-fluid" :src="item.thumbnail" :alt="item.title"></td>
+                    <td v-else><img v-if="item.thumbnail !== ``" class="img-fluid as-layout-thumbnail" :src="item.thumbnail" :alt="item.title" loading="lazy" @error="hideBrokenImage"></td>
                 </tr>
                 </tbody>
             </table>
             <div class="as-sublayout-bottom-toolbox sticky-bottom bg-body-tertiary px-4 py-3 border border-bottom-0 rounded-top-3 mt-5">
-                <a href="#" @click.prevent="editLayout()" class="btn btn-sm btn-as btn-as-primary me-2">{{ language.TPL_ASTROID_NEW_LAYOUT }}</a>
-                <a href="#" @click.prevent="deleteLayout()" class="btn btn-sm btn-as btn-outline-danger">{{ language.TPL_ASTROID_DELETE_LAYOUT }}</a>
+                <span v-if="checklist.length" class="text-body-secondary small me-auto" aria-live="polite">{{ t('ASTROID_MANAGER_SELECTED_COUNT', '%s selected', checklist.length) }}</span>
+                <button type="button" @click.prevent="editLayout()" class="btn btn-sm btn-as btn-as-primary me-2"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>{{ language.TPL_ASTROID_NEW_LAYOUT }}</button>
+                <button v-if="items.length" type="button" @click.prevent="deleteLayout()" class="btn btn-sm btn-as btn-outline-danger" :disabled="checklist.length === 0"><i class="fa-solid fa-trash-can me-2" aria-hidden="true"></i>{{ language.TPL_ASTROID_DELETE_LAYOUT }}</button>
             </div>
         </div>
         <div v-else class="astroid-layout px-2">
