@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUpdated, ref, inject } from 'vue';
+import { onMounted, onUpdated, ref, inject, computed } from 'vue';
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
 const theme = inject('theme', 'light');
@@ -10,6 +10,19 @@ const MONACO_EDITOR_OPTIONS = {
     height: '200px',
 }
 const code = ref('');
+
+// rows / maxlength come from the PHP field as numbers, or (older Astroid versions)
+// as attribute strings such as ' rows="4"'. Return a positive integer or null.
+function toNumber(value) {
+    if (value === undefined || value === null || value === false || value === '') {
+        return null;
+    }
+    const match = String(value).match(/\d+/);
+    const number = match ? parseInt(match[0], 10) : 0;
+    return number > 0 ? number : null;
+}
+const rows = computed(() => toNumber(props.field.input.rows) || 8);
+const maxlength = computed(() => toNumber(props.field.input.maxlength));
 const fullscreen = ref(false);
 function handleChange(newValue) {
     emit('update:modelValue', newValue);
@@ -62,5 +75,5 @@ onUpdated(()=>{
         </div>
         <textarea class="d-none" :id="props.field.input.id" :name="props.field.input.name" v-text="modelValue"></textarea>
     </div>
-    <textarea v-else class="form-control" :id="props.field.input.id" :name="props.field.input.name" rows="8" :placeholder="props.field.input.hint" v-text="modelValue" @input="emit('update:modelValue', $event.target.value)"></textarea>
+    <textarea v-else class="form-control" :id="props.field.input.id" :name="props.field.input.name" :rows="rows" :maxlength="maxlength" :placeholder="props.field.input.hint" v-text="modelValue" @input="emit('update:modelValue', $event.target.value)"></textarea>
 </template>
