@@ -269,9 +269,12 @@ function toolsOf(path) {
     const parent = nodeAt(ops.parentOf(path)) || layout.value;
     const list = parent[{ section: 'sections', row: 'rows', column: 'cols', element: 'elements' }[kind]] || [];
     const index = ops.indexOf(path);
+    // In the page a part moves past the neighbours the page shows.
+    const base = ops.parentOf(path);
+    const shown = position => !!onPage.value[join(base, position)];
     const tools = [
-        { name: 'up', label: t.moveUp, disabled: index <= 0 },
-        { name: 'down', label: t.moveDown, disabled: index >= list.length - 1 }
+        { name: 'up', label: t.moveUp, disabled: !list.some((item, position) => position < index && shown(position)) },
+        { name: 'down', label: t.moveDown, disabled: !list.some((item, position) => position > index && shown(position)) }
     ];
     if (kind !== 'column') {
         if (canDuplicate(path, node)) {
@@ -567,10 +570,10 @@ function pageAction(name, path) {
         const parent = ops.parentOf(path);
         const at = ops.indexOf(path);
         let by = step;
-        while (nodeAt(join(parent, at + by)) && !onPage.value[join(parent, at + by)] && nodeAt(join(parent, at + by + step))) {
+        while (nodeAt(join(parent, at + by)) && !onPage.value[join(parent, at + by)]) {
             by += step;
         }
-        const moved = ops.shift(layout.value, path, by);
+        const moved = nodeAt(join(parent, at + by)) ? ops.shift(layout.value, path, by) : null;
         if (moved !== null) {
             restructured(moved, moved);
         }
