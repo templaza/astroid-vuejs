@@ -207,6 +207,11 @@ function checkShow(field) {
   return true;
 }
 
+// The group that lists the preset profiles does not need its own preset loader
+function isPresetGroup(group) {
+  return group.fields.some(field => field.input !== null && typeof field.input === 'object' && field.input.type === 'astroidpreset');
+}
+
 // Groups of a page that are shown one at a time (option-type="tab")
 function pageTabs(fieldSet) {
   const tabs = [];
@@ -367,7 +372,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
               <h3 v-if="group.title" class="as-group-title">{{ group.title }}<a v-if="group.help" class="as-group-help" :href="group.help" :title="`Help: ` + group.title" :aria-label="`Help: ` + group.title" target="_blank" rel="noopener"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></a></h3>
               <p v-if="group.description" class="as-group-description">{{ group.description }}</p>
             </div>
-            <div class="as-group-preset" v-if="group.preset !== `none` && presets.length > 0">
+            <div class="as-group-preset" v-if="group.preset !== `none` && presets.length > 0 && !isPresetGroup(group)">
               <label :for="`preset_`+fieldSet.name+`_`+index" class="visually-hidden">Load the {{ group.title }} options from a preset</label>
               <select class="form-select form-select-sm" :id="`preset_`+fieldSet.name+`_`+index" :title="`Load the ` + group.title + ` options from a preset`" @change="selectPreset($event, group)">
                 <option value="">Load from preset…</option>

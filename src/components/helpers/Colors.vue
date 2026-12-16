@@ -70,6 +70,34 @@ function showColorPicker(colorMode) {
     _showColorPicker.value  = true;
 }
 
+function toggleColorPicker(colorMode) {
+    if (_showColorPicker.value && _currentColorMode.value === colorMode) {
+        _showColorPicker.value = false;
+        return;
+    }
+    showColorPicker(colorMode);
+}
+
+// Opaque colors are shown as hex, anything else as it is stored
+function formatColor(color) {
+    if (typeof color !== 'string' || color.trim() === '') {
+        return 'Not set';
+    }
+    const match = color.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)$/i);
+    if (match) {
+        const alpha = typeof match[4] === 'undefined' ? 1 : parseFloat(match[4]);
+        const hex = '#' + [match[1], match[2], match[3]].map(value => Math.min(255, parseInt(value, 10)).toString(16).padStart(2, '0')).join('').toUpperCase();
+        return alpha >= 1 ? hex : hex + ' · ' + Math.round(alpha * 100) + '%';
+    }
+    return color.charAt(0) === '#' ? color.toUpperCase() : color;
+}
+
+function chipTitle(colorMode) {
+    const label = typeof props.field.label === 'string' ? props.field.label.replace(/<[^>]*>/g, '').trim() : '';
+    const mode = props.colorMode === 1 ? (colorMode === 'dark' ? ' (dark)' : ' (light)') : '';
+    return (label !== '' ? label : 'Color') + mode + ': ' + formatColor(_color[colorMode]);
+}
+
 function updateColor(color) {
     try {
         if (!!props.modelValue) {
@@ -107,26 +135,27 @@ function copyColor(from) {
 }
 </script>
 <template>
-    <div class="row gx-4">
-        <div v-if="props.colorMode === 1 || props.colorMode === 0" :class="{
-            'col-4 text-center' : (props.colorMode === 1),
-            'col-12': (props.colorMode === 0)
-        }">
-            <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-light`" :style="{'color': _color.light}" @click="showColorPicker('light')"></i>
-            <div v-if="props.colorMode === 1">Light</div>
+    <div class="as-color-field" :class="{'is-dual': props.colorMode === 1}">
+        <button v-if="props.colorMode === 1 || props.colorMode === 0" type="button" class="as-color-chip" :class="{'active': _showColorPicker && _currentColorMode === 'light'}"
+                :id="props.field.input.id+`-colorcircle-light`" :title="chipTitle('light')" :aria-label="chipTitle('light')" :aria-expanded="_showColorPicker && _currentColorMode === 'light'" @click="toggleColorPicker('light')">
+            <span class="as-color-swatch"><span :style="{'background-color': _color.light}"></span></span>
+            <span class="as-color-text">
+                <span v-if="props.colorMode === 1" class="as-color-mode"><i class="fa-solid fa-sun" aria-hidden="true"></i>Light</span>
+                <span class="as-color-value" :class="{'is-empty': !_color.light}">{{ formatColor(_color.light) }}</span>
+            </span>
+        </button>
+        <div v-if="props.colorMode === 1" class="as-color-copy" role="group" aria-label="Copy Color">
+            <button type="button" title="Copy the dark color to light" aria-label="Copy the dark color to light" @click.prevent="copyColor('dark')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+            <button type="button" title="Copy the light color to dark" aria-label="Copy the light color to dark" @click.prevent="copyColor('light')"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
         </div>
-        <div v-if="props.colorMode === 1" class="col text-center py-3">
-            <div class="btn-group" role="group" aria-label="Copy Color">
-                <button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('dark')"><i class="fa-solid fa-caret-left"></i></button><button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('light')"><i class="fa-solid fa-caret-right"></i></button>
-            </div>
-        </div>
-        <div v-if="props.colorMode === 1 || props.colorMode === 2" :class="{
-            'col-4 text-center' : (props.colorMode === 1),
-            'col-12': (props.colorMode === 2)
-        }">
-            <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-dark`" :style="{'color': _color.dark}" @click="showColorPicker('dark')"></i>
-            <div v-if="props.colorMode === 1">Dark</div>
-        </div>
+        <button v-if="props.colorMode === 1 || props.colorMode === 2" type="button" class="as-color-chip" :class="{'active': _showColorPicker && _currentColorMode === 'dark'}"
+                :id="props.field.input.id+`-colorcircle-dark`" :title="chipTitle('dark')" :aria-label="chipTitle('dark')" :aria-expanded="_showColorPicker && _currentColorMode === 'dark'" @click="toggleColorPicker('dark')">
+            <span class="as-color-swatch"><span :style="{'background-color': _color.dark}"></span></span>
+            <span class="as-color-text">
+                <span v-if="props.colorMode === 1" class="as-color-mode"><i class="fa-solid fa-moon" aria-hidden="true"></i>Dark</span>
+                <span class="as-color-value" :class="{'is-empty': !_color.dark}">{{ formatColor(_color.dark) }}</span>
+            </span>
+        </button>
     </div>
     <input type="hidden" :name="props.field.input.name" :id="props.field.input.id" :value="modelValue" />
     <ColorPicker v-if="_showColorPicker"
