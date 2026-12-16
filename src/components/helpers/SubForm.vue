@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeMount, ref, onUpdated } from "vue";
+import { askConfirm } from "../../services/dialog.js";
 import draggable from "vuedraggable";
 import Fields from './Fields.vue';
 
@@ -106,8 +107,8 @@ function duplicateItem(element, index) {
     listUpdated();
 }
 
-function deleteItem(index) {
-    if (confirm('Are you sure?')) {
+async function deleteItem(index) {
+    if (await askConfirm('Remove this item?', { confirmText: 'Remove', danger: true })) {
         items.value.splice(index, 1);
         listUpdated();
     }

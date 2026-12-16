@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUpdated, ref, inject, reactive } from 'vue';
+import { askConfirm, showAlert } from "../../services/dialog.js";
 import axios from "axios";
 import DropZone from './DropZone.vue';
 
@@ -200,7 +201,7 @@ function initFormEdit(type, item = null) {
 }
 async function createFolder() {
     if (newFolderName.value.trim() === '') {
-        alert('Folder Name can not empty!');
+        await showAlert('Enter a folder name.');
         newFolderInput.value.focus();
         return false;
     }
@@ -217,7 +218,7 @@ async function createFolder() {
         if (response.data[0].error === false) {
             document.getElementById(props.field.input.id+`close_edit_item_dialog`).click();
         } else {
-            alert(response.data[0].exception.message);
+            showAlert(response.data[0].exception.message);
         }
     } else {
         let url = constant.site_url+`administrator/index.php?option=com_ajax&astroid=media&action=createFolder&ts=`+Date.now();
@@ -239,7 +240,7 @@ async function createFolder() {
 }
 async function rename() {
     if (newFolderName.value.trim() === '') {
-        alert('Item Name can not empty!');
+        await showAlert('Enter a name.');
         newFolderInput.value.focus();
         return false;
     }
@@ -258,7 +259,7 @@ async function rename() {
         if (response.data[0].error === false) {
             document.getElementById(props.field.input.id+`close_edit_item_dialog`).click();
         } else {
-            alert(response.data[0].exception.message);
+            showAlert(response.data[0].exception.message);
         }
     } else {
         let url = constant.site_url+`administrator/index.php?option=com_ajax&astroid=media&action=rename&ts=`+Date.now();
@@ -281,7 +282,7 @@ async function rename() {
 }
 
 async function remove(item) {
-    if (!confirm('This item will be deleted. You cannot undo this action. Are you sure?')) {
+    if (!(await askConfirm('This item will be deleted. This cannot be undone.', { confirmText: 'Delete', danger: true }))) {
         return false;
     }
 
@@ -298,7 +299,7 @@ async function remove(item) {
         if (response.data[0].error === false) {
             callAjax();
         } else {
-            alert(response.data[0].exception.message);
+            showAlert(response.data[0].exception.message);
         }
     } else {
         let url = constant.site_url+`administrator/index.php?option=com_ajax&astroid=media&action=remove&ts=`+Date.now();

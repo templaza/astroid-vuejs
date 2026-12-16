@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeMount, onUpdated, ref, inject } from "vue";
+import { askConfirm } from "../../services/dialog.js";
 import draggable from "vuedraggable";
 import LayoutGrid from "./LayoutGrid.vue";
 import ElementIcon from "./ElementIcon.vue";
@@ -263,10 +264,10 @@ function elementTypeLabel(element) {
 }
 
 const removeLabels = { root: 'section', sections: 'row', rows: 'column', cols: 'element' };
-function deleteElement(element, index) {
+async function deleteElement(element, index) {
     const title = elementTitle(element);
     const kind = removeLabels[props.group] || 'item';
-    if (confirm('Remove the ' + kind + (title !== '' ? ' "' + title + '"' : '') + '? This cannot be undone.')) {
+    if (await askConfirm('Remove the ' + kind + (title !== '' ? ' "' + title + '"' : '') + '? This cannot be undone.', { confirmText: 'Remove', danger: true })) {
         findSystemAddon(element);
         layout.value[map[props.group]].splice(index, 1);
     }

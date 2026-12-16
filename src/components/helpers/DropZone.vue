@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, onUpdated, inject } from 'vue';
+import { showAlert } from "../../services/dialog.js";
 import axios from "axios";
 import { useDropzone } from "vue3-dropzone";
 
@@ -55,7 +56,7 @@ const saveFiles = (files) => {
                         emit('update:media');
                     }
                 } else {
-                    alert(response.data[0].exception.message);
+                    showAlert(response.data[0].exception.message);
                 }
             }).catch(function (error) {
                 // handle error

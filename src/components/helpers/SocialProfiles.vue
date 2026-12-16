@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUpdated, ref, watch } from 'vue';
+import { askConfirm } from "../../services/dialog.js";
 import { ColorPicker } from 'vue-color-kit'
 import draggable from "vuedraggable";
 const emit = defineEmits(['update:modelValue']);
@@ -36,8 +37,8 @@ watch(list_text, (newText) => {
         emit('update:modelValue', newText);
     }
 })
-function removeAt(idx) {
-    if (confirm('Are you sure?')) {
+async function removeAt(idx) {
+    if (await askConfirm('Remove this social profile?', { confirmText: 'Remove', danger: true })) {
         list.value.splice(idx, 1);
     }
 }

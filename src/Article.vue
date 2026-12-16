@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeMount, ref, provide } from 'vue';
+import { askConfirm } from "./services/dialog.js";
 import axios from "axios";
 import './assets/base.scss'
 import Modal from "./components/helpers/Modal.vue";
@@ -84,8 +85,8 @@ function elementState(widget) {
     });
 }
 
-function resetElement(widget) {
-    if (!confirm('Are you sure?')) {
+async function resetElement(widget) {
+    if (!(await askConfirm('Reset this widget to its default settings?', { confirmText: 'Reset', danger: true }))) {
         return;
     }
     const action_link = 'index.php?option=com_ajax&astroid=removeArticleElementData&ts='+Date.now();

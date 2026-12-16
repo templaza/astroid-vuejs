@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeMount, onUpdated, reactive, ref, watch, inject } from 'vue';
+import { showAlert } from "../../services/dialog.js";
 import { MultiListSelect } from "vue-search-select"
 import axios from "axios";
 import LayoutBuilder from "./LayoutBuilder.vue";
@@ -120,7 +121,7 @@ function onSelectDevice(items, lastSelectItem) {
         layout.value.devices = items
         activeDevice.value = layout.value.devices[0].code;
     } else {
-        alert('You can not remove all devices!');
+        showAlert('At least one device must stay enabled.');
     }
 }
 
@@ -366,7 +367,7 @@ function handleSaveResponse(responseData) {
 }
 async function saveSublayout() {
     if (!formInfo.title) {
-        alert('You have to input the Title')
+        await showAlert('Enter a title for the layout.');
         _subFormTitle.value.focus();
         return false;
     }
