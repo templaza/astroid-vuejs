@@ -61,16 +61,30 @@ function captureBaseline() {
         baseline = snapshot();
     }
 }
+// Layouts (main, sub and article layouts) are saved to their own files with their own Save button
+const unsavedLayouts = reactive({});
+function hasUnsavedLayout() {
+    return Object.keys(unsavedLayouts).some(name => unsavedLayouts[name] === true);
+}
+function setLayoutUnsaved(name, state) {
+    unsavedLayouts[name] = state;
+    if (state) {
+        setDirty(true);
+    } else {
+        captureBaseline();
+        checkDirty();
+    }
+}
 function checkDirty() {
     if (baseline !== null) {
-        setDirty(nativeDirty || snapshot() !== baseline);
+        setDirty(nativeDirty || hasUnsavedLayout() || snapshot() !== baseline);
     }
 }
 function resetDirty() {
     clearTimeout(dirtyTimer);
     baseline = snapshot();
     nativeDirty = false;
-    setDirty(false);
+    setDirty(hasUnsavedLayout());
 }
 // Fields rendered by the CMS are not bound to $scope until the style is saved
 function onNativeInput(event) {
@@ -403,6 +417,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
                       @update:getPreset="getPreset"
                       @update:presetState="state => (updatePreset[field.name] = state)"
                       @update:mainLayoutState="state => (mainLayout_saved = state)"
+                      @update:layoutUnsaved="state => setLayoutUnsaved(field.name, state)"
                       />
                   </div>
                   <div v-else v-html="field.input"></div>
