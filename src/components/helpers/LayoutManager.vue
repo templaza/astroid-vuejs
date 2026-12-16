@@ -754,7 +754,7 @@ function isSystemLayout(name) {
             </div>
             <div v-if="!isInlineLayout" class="as-sublayout-bottom-toolbox sticky-bottom bg-body-tertiary px-4 py-3 border border-bottom-0 rounded-top-3 mt-5">
                 <template v-if="isMain">
-                    <a href="#" @click.prevent="saveLayout(formInfo.name !== `` ? 'apply' : 'new')" class="btn btn-sm btn-as btn-as-primary me-2" :disabled="save_disabled" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>`+language.JAPPLY"></a>
+                    <a href="#" @click.prevent="saveLayout(formInfo.name !== `` ? 'apply' : 'new')" class="btn btn-sm btn-as btn-as-primary me-2" title="Save this layout" :disabled="save_disabled" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>`+language.JAPPLY"></a>
                     <a v-if="formInfo.name !== `` && formInfo.name !== props.modelValue" href="#" class="btn btn-sm btn-as btn-as-light me-2" @click.prevent="markAsDefault()" :disabled="save_disabled">Mark as Default</a>
                 </template>
                 <template v-else>

@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue';
 import Fields from './Fields.vue';
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
 const props = defineProps(['element', 'form', 'colorMode', 'layoutType']);
@@ -15,6 +15,27 @@ onBeforeMount(()=>{
         });
     }
 })
+
+// What is being edited: the element type and its current title
+const typeLabel = computed(() => {
+    const info = props.form && props.form.info ? props.form.info : null;
+    if (info && typeof info.title === 'string' && info.title !== '') {
+        return info.title;
+    }
+    const type = typeof props.element.type === 'string' ? props.element.type.replace(/_/g, ' ') : '';
+    return type.charAt(0).toUpperCase() + type.slice(1);
+});
+const titleLabel = computed(() => {
+    const title = params.value.title;
+    if (typeof title !== 'string' || title === '') {
+        return '';
+    }
+    if (title.indexOf('<') === -1) {
+        return title;
+    }
+    const doc = new DOMParser().parseFromString(title, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+});
 
 const handleKeyDown = (event) => {
     if (event.key === 'Escape') {
@@ -87,11 +108,16 @@ function sidebarClick(id) {
 const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
 </script>
 <template>
-    <div class="astroid-modal modal d-block" :id="props.element.type+`-`+props.element.id" tabindex="-1" role="dialog">
+    <div class="astroid-modal modal d-block" :id="props.element.type+`-`+props.element.id" tabindex="-1" role="dialog" aria-modal="true" :aria-label="titleLabel !== '' ? typeLabel + ': ' + titleLabel : typeLabel">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="position-absolute top-0 end-0 p-3">
                     <button type="button" class="btn-close inverted" aria-label="Close" @click="emit('update:closeElement')"></button>
+                </div>
+                <div class="astroid-modal-heading">
+                    <i v-if="form.info && form.info.icon" :class="form.info.icon" aria-hidden="true"></i>
+                    <span class="astroid-modal-type">{{ typeLabel }}</span>
+                    <span v-if="titleLabel !== ''" class="astroid-modal-title text-truncate">{{ titleLabel }}</span>
                 </div>
                 <ul class="astroid-modal-tabs nav nav-tabs mt-0" :id="`modal-tab-`+props.element.id" role="tablist">
                     <li v-for="(fieldset, idx) in form.content" :key="fieldset.name" class="nav-item" role="presentation">

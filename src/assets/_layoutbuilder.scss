@@ -214,6 +214,22 @@
 }
 
 .as-sublayout-bottom-toolbox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    box-shadow: 0 -.25rem .75rem rgba(0, 0, 0, .08);
+    // The gap spaces the buttons
+    > .me-2 {
+        margin-right: 0 !important;
+    }
+    .btn-as {
+        --bs-btn-padding-x: .75rem;
+        white-space: nowrap;
+    }
     text-align: right;
     @media (min-width: 768px) {
         margin-bottom: -1.5rem;
