@@ -1,6 +1,8 @@
 <script setup>
 import axios from "axios";
 import {computed, inject, onMounted, onUpdated, reactive, ref, watch} from "vue";
+import { useT } from "../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:ColorMode','update:saveStyle','update:saveFinished']);
 const props = defineProps({
@@ -37,7 +39,7 @@ const go_pro_text = computed(() => {
 const switcher = ref(false);
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
 const save_title = computed(() => {
-    return (props.dirty ? 'You have unsaved changes. ' : '') + 'Save (' + (isMac ? '⌘S' : 'Ctrl+S') + ')';
+    return (props.dirty ? t('ASTROID_MANAGER_UNSAVED_HINT', 'You have unsaved changes.') + ' ' : '') + t('ASTROID_MANAGER_SAVE_SHORTCUT', 'Save (%s)', isMac ? '⌘S' : 'Ctrl+S');
 });
 
 onMounted (() => {
@@ -123,8 +125,8 @@ async function clearCache() {
 </script>
 <template>
   <header class="navbar navbar-expand-lg as-navbar sticky-top" :class="{'shadow-none' : constant.cms_name === 'moodle'}">
-    <nav class="container-xxl as-gutter flex-nowrap" :class="{'px-xxl-0': constant.cms_name === 'moodle'}" aria-label="Main navigation">
-      <button class="navbar-toggler as-navbar-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#asSidebar" aria-controls="asSidebar" aria-label="Browse settings">
+    <nav class="container-xxl as-gutter flex-nowrap" :class="{'px-xxl-0': constant.cms_name === 'moodle'}" :aria-label="t('ASTROID_MANAGER_MAIN_NAVIGATION', 'Main navigation')">
+      <button class="navbar-toggler as-navbar-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#asSidebar" aria-controls="asSidebar" :aria-label="t('ASTROID_MANAGER_BROWSE_SETTINGS', 'Browse settings')">
         <i class="fas fa-bars" aria-hidden="true"></i>
       </button>
       <div class="navbar-brand astroid-logo p-0 m-0 d-flex align-items-center">
@@ -142,16 +144,16 @@ async function clearCache() {
           <i class="fas me-1" :class="save_icon" aria-hidden="true"></i>
           {{ props.config.astroid_lang.ASTROID_SAVE }}
           <span v-if="props.dirty" class="as-dirty-dot" aria-hidden="true"></span>
-          <span v-if="props.dirty" class="visually-hidden">(unsaved changes)</span>
+          <span v-if="props.dirty" class="visually-hidden">{{ t('ASTROID_MANAGER_UNSAVED_CHANGES_SR', '(unsaved changes)') }}</span>
         </button>
       </div>
-      <button class="navbar-toggler as-navbar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#bdNavbar" aria-controls="bdNavbar" aria-label="More actions">
+      <button class="navbar-toggler as-navbar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#bdNavbar" aria-controls="bdNavbar" :aria-label="t('ASTROID_MANAGER_MORE_ACTIONS', 'More actions')">
         <i class="fas fa-ellipsis" aria-hidden="true"></i>
       </button>
       <div class="offcanvas-lg offcanvas-end flex-grow-1" tabindex="-1" id="bdNavbar" aria-labelledby="bdNavbarOffcanvasLabel" data-bs-scroll="true">
         <div class="offcanvas-header px-4 pb-0">
           <h5 class="offcanvas-title" id="bdNavbarOffcanvasLabel">{{ props.config.astroid_lib.template_title }}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close" data-bs-target="#bdNavbar"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" :aria-label="t('JCLOSE', 'Close')" data-bs-target="#bdNavbar"></button>
         </div>
         <div class="offcanvas-body as-navbar-body p-4 pt-0 p-lg-0">
           <hr class="d-lg-none">
@@ -177,7 +179,7 @@ async function clearCache() {
           </ul>
           <div class="as-navbar-title d-none d-lg-flex" aria-live="polite">
             <span class="template-title text-truncate" :title="props.config.astroid_lib.template_title">{{ props.config.astroid_lib.template_title }}</span>
-            <span v-if="props.dirty" class="as-dirty-badge">Unsaved changes</span>
+            <span v-if="props.dirty" class="as-dirty-badge">{{ t('ASTROID_MANAGER_UNSAVED_CHANGES', 'Unsaved changes') }}</span>
           </div>
           <hr class="d-lg-none">
           <ul class="as-navbar-links navbar-nav flex-row flex-wrap flex-lg-nowrap">
@@ -197,8 +199,8 @@ async function clearCache() {
           <div v-if="constant.cms_name !== `moodle`" class="astroid-color-mode d-lg-flex align-items-center">
             <hr class="d-lg-none">
             <div class="form-check form-switch m-0">
-              <input class="form-check-input switcher" id="astroid-color-mode-switcher" type="checkbox" role="switch" v-model="switcher" aria-label="Dark mode" title="Toggle dark mode">
-              <label class="form-check-label d-lg-none ms-2" for="astroid-color-mode-switcher">Dark mode</label>
+              <input class="form-check-input switcher" id="astroid-color-mode-switcher" type="checkbox" role="switch" v-model="switcher" :aria-label="t('ASTROID_MANAGER_DARK_MODE', 'Dark mode')" :title="t('ASTROID_MANAGER_TOGGLE_DARK_MODE', 'Toggle dark mode')">
+              <label class="form-check-label d-lg-none ms-2" for="astroid-color-mode-switcher">{{ t('ASTROID_MANAGER_DARK_MODE', 'Dark mode') }}</label>
             </div>
           </div>
         </div>
@@ -210,7 +212,7 @@ async function clearCache() {
             <div class="toast-header">
                 <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
                 <strong class="me-auto">{{ toast_msg.header }}</strong>
-                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
             </div>
             <div class="toast-body">
                 {{ toast_msg.body }}

@@ -3,6 +3,8 @@ import {onBeforeMount, onBeforeUnmount, onMounted, ref, reactive, inject, onUpda
 import { askConfirm } from "../services/dialog.js";
 import axios from "axios";
 import Fields from './helpers/Fields.vue'
+import { useT } from "../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:statusSave', 'update:saveFinish', 'update:switchPage', 'update:dirty']);
 const props = defineProps({
   config: { type: Object, default: null },
@@ -140,7 +142,7 @@ function handleSaveResponse(responseData) {
     toast_msg.icon = 'fa-solid fa-floppy-disk';
     if (responseData.status === 'success') {
         toast_msg.header= 'Style has been saved';
-        toast_msg.body = 'Style '+constant.template_name+' has been saved';
+        toast_msg.body = t('ASTROID_MANAGER_STYLE_SAVED', 'Style %s has been saved', constant.template_name);
         toast_msg.color = 'darkviolet';
         resetDirty();
     } else {
@@ -321,13 +323,13 @@ function handlePresetResponse(responseData, group) {
             }
         });
         toast_msg.icon = 'fa-solid fa-rocket';
-        toast_msg.header = 'Preset '+group.title+' Applied.';
-        toast_msg.body = 'Please click "Save" button to save your changes!';
+        toast_msg.header = t('ASTROID_MANAGER_PRESET_APPLIED', 'Preset %s applied.', group.title);
+        toast_msg.body = t('ASTROID_MANAGER_PRESET_APPLIED_HINT', 'Click Save to keep your changes.');
         toast_msg.color = 'green';
         toastBootstrap.show();
     } else {
         toast_msg.icon = 'fa-regular fa-face-sad-tear';
-        toast_msg.header = 'Preset '+group.title+' is not Applied.';
+        toast_msg.header = t('ASTROID_MANAGER_PRESET_NOT_APPLIED', 'Preset %s was not applied.', group.title);
         toast_msg.body = responseData.message;
         toast_msg.color = 'red';
         toastBootstrap.show();
@@ -338,7 +340,7 @@ async function selectPreset(event, group) {
     if (select.value === '') {
         return;
     }
-    const confirmed = await askConfirm('Your current settings will be replaced by this preset. Continue?', { title: 'Load preset', confirmText: 'Load preset' });
+    const confirmed = await askConfirm(t('ASTROID_MANAGER_LOAD_PRESET_CONFIRM', 'Your current settings will be replaced by this preset. Continue?'), { title: t('ASTROID_MANAGER_LOAD_PRESET', 'Load preset'), confirmText: t('ASTROID_MANAGER_LOAD_PRESET', 'Load preset') });
     if (!confirmed) {
         select.value = '';
         return;
@@ -399,7 +401,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
             <div class="as-group-preset" v-if="group.preset !== `none` && presets.length > 0 && !isPresetGroup(group)">
               <label :for="`preset_`+fieldSet.name+`_`+index" class="visually-hidden">Load the {{ group.title }} options from a preset</label>
               <select class="form-select form-select-sm" :id="`preset_`+fieldSet.name+`_`+index" :title="`Load the ` + group.title + ` options from a preset`" @change="selectPreset($event, group)">
-                <option value="">Load from preset…</option>
+                <option value="">{{ t('ASTROID_MANAGER_LOAD_FROM_PRESET', 'Load from preset…') }}</option>
                 <option v-for="(preset, preset_idx) in presets" :key="preset_idx" :value="preset.name">{{ preset.title }}</option>
               </select>
             </div>
@@ -443,8 +445,8 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
       </div>
     <nav class="nav justify-content-center mb-3 astroid-footer-links">
       <a class="nav-link d-inline-flex align-items-center" :href="constant.donate.link" :title="constant.donate.text" target="_blank"><img :src="constant.donate.image" :alt="constant.donate.text" class="me-2">{{ constant.donate.text }}</a>
-        <a class="nav-link" :href="constant.jed_link" title="Rate and review for us" target="_blank"><i v-if="constant.cms_name === `joomla`" class="fa-brands fa-joomla me-2"></i><span v-if="constant.cms_name === `joomla`">Astroid on JED</span><span v-else>Moon on Moodle</span></a>
-      <a class="nav-link" :href="constant.document_link" title="Go to Documentation" target="_blank">Documentation</a>
+        <a class="nav-link" :href="constant.jed_link" :title="t('ASTROID_MANAGER_RATE_AND_REVIEW', 'Rate and review for us')" target="_blank"><i v-if="constant.cms_name === `joomla`" class="fa-brands fa-joomla me-2"></i><span v-if="constant.cms_name === `joomla`">Astroid on JED</span><span v-else>Moon on Moodle</span></a>
+      <a class="nav-link" :href="constant.document_link" :title="t('ASTROID_MANAGER_GO_TO_DOCUMENTATION', 'Go to Documentation')" target="_blank">{{ t('ASTROID_MANAGER_DOCUMENTATION', 'Documentation') }}</a>
     </nav>
       <button type="button" id="saveWarningBtn" class="btn btn-primary d-none" data-bs-toggle="modal" data-bs-target="#saveWarning"></button>
       <div class="modal fade" id="saveWarning" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="saveWarningLabel" aria-hidden="true">
@@ -466,7 +468,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
         <div class="toast-header">
           <i class="me-2" :class="toast_msg.icon" :style="{ color: toast_msg.color }"></i>
           <strong class="me-auto">{{ toast_msg.header }}</strong>
-          <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
         </div>
         <div class="toast-body">{{ toast_msg.body }}</div>
       </div>

@@ -2,6 +2,8 @@
 import axios from "axios";
 import { askConfirm, showAlert } from "../../services/dialog.js";
 import { onBeforeMount, ref, reactive, onMounted, onUnmounted, inject } from 'vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:loadPreset', 'update:getPreset']);
 const props = defineProps({
@@ -87,7 +89,7 @@ function handleLoadPresetResponse(responseData, preset) {
 }
 
 async function loadPreset(preset) {
-    if (!(await askConfirm('Your current settings will be replaced by this preset. Continue?', { title: 'Load preset', confirmText: 'Load preset' }))) {
+    if (!(await askConfirm(t('ASTROID_MANAGER_LOAD_PRESET_CONFIRM', 'Your current settings will be replaced by this preset. Continue?'), { title: t('ASTROID_MANAGER_LOAD_PRESET', 'Load preset'), confirmText: t('ASTROID_MANAGER_LOAD_PRESET', 'Load preset') }))) {
         return;
     }
 
@@ -152,7 +154,7 @@ function handleDeletePresetResponse(responseData, preset) {
 }
 
 async function deletePreset(index) {
-    if (await askConfirm('Delete this preset?', { confirmText: 'Delete', danger: true })) {
+    if (await askConfirm(t('ASTROID_MANAGER_DELETE_PRESET_CONFIRM', 'Delete this preset?'), { confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true })) {
         try  {
             if (constant.cms_name === 'moodle') {
                 const response = await api.moodleRequest('local_moon_preset',  {
@@ -243,7 +245,7 @@ function handleSavePresetResponse(responseData, preset) {
 }
 async function savePreset() {
     if (!formInfo.title) {
-        await showAlert('Enter a title for the preset.');
+        await showAlert(t('ASTROID_MANAGER_PRESET_TITLE_REQUIRED', 'Enter a title for the preset.'));
         presetTitle.value.focus();
         return false;
     }
@@ -336,11 +338,11 @@ function handleImportPresetResponse(responseData, preset) {
 }
 async function uploadPreset() {
     if (files.value === null || !files.value.length) {
-        showAlert('Select a JSON file to upload.');
+        showAlert(t('ASTROID_MANAGER_UPLOAD_FILE_REQUIRED', 'Select a JSON file to upload.'));
         return false;
     }
     if (!formInfo.title) {
-        await showAlert('Enter a title for the preset.');
+        await showAlert(t('ASTROID_MANAGER_PRESET_TITLE_REQUIRED', 'Enter a title for the preset.'));
         presetTitle.value.focus();
         return false;
     }

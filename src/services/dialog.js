@@ -7,6 +7,16 @@
  * options: title, confirmText, cancelText, danger (red confirm button, focus starts on Cancel).
  */
 let counter = 0;
+const labels = { cancel: 'Cancel', ok: 'OK', yes: 'Yes', confirm: 'Please confirm', notice: 'Notice' };
+
+/** Translated default labels; called once by each app with the CMS language strings. */
+export function setDialogLabels(values = {}) {
+    Object.keys(labels).forEach((name) => {
+        if (typeof values[name] === 'string' && values[name] !== '') {
+            labels[name] = values[name];
+        }
+    });
+}
 
 function build(message, options, withCancel) {
     const id = 'as-dialog-' + (++counter);
@@ -27,7 +37,7 @@ function build(message, options, withCancel) {
         box.setAttribute('aria-labelledby', title.id);
         box.appendChild(title);
     } else {
-        box.setAttribute('aria-label', withCancel ? 'Please confirm' : 'Notice');
+        box.setAttribute('aria-label', withCancel ? labels.confirm : labels.notice);
     }
 
     const body = document.createElement('div');
@@ -43,13 +53,13 @@ function build(message, options, withCancel) {
         cancel = document.createElement('button');
         cancel.type = 'button';
         cancel.className = 'btn btn-sm btn-as btn-as-light';
-        cancel.textContent = options.cancelText || 'Cancel';
+        cancel.textContent = options.cancelText || labels.cancel;
         footer.appendChild(cancel);
     }
     const confirm = document.createElement('button');
     confirm.type = 'button';
     confirm.className = 'btn btn-sm btn-as ' + (options.danger ? 'btn-danger' : 'btn-primary btn-as-primary');
-    confirm.textContent = options.confirmText || 'OK';
+    confirm.textContent = options.confirmText || labels.ok;
     footer.appendChild(confirm);
     box.appendChild(footer);
     overlay.appendChild(box);
@@ -106,7 +116,7 @@ function open(message, options = {}, withCancel = true) {
 }
 
 export function askConfirm(message, options = {}) {
-    return open(message, { confirmText: 'Yes', ...options }, true);
+    return open(message, { confirmText: labels.yes, ...options }, true);
 }
 
 export function showAlert(message, options = {}) {

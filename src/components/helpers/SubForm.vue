@@ -3,6 +3,8 @@ import { onBeforeMount, ref, onUpdated } from "vue";
 import { askConfirm } from "../../services/dialog.js";
 import draggable from "vuedraggable";
 import Fields from './Fields.vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue', 'update:subFormState']);
 const props = defineProps(['modelValue', 'field', 'actSave', 'colorMode']);
@@ -108,7 +110,7 @@ function duplicateItem(element, index) {
 }
 
 async function deleteItem(index) {
-    if (await askConfirm('Remove this item?', { confirmText: 'Remove', danger: true })) {
+    if (await askConfirm(t('ASTROID_MANAGER_REMOVE_ITEM_CONFIRM', 'Remove this item?'), { confirmText: t('ASTROID_MANAGER_REMOVE', 'Remove'), danger: true })) {
         items.value.splice(index, 1);
         listUpdated();
     }

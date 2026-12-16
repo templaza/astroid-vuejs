@@ -1,6 +1,7 @@
 <script setup>
+import { translate } from "./services/language.js";
 import { onBeforeMount, ref, provide } from 'vue';
-import { askConfirm } from "./services/dialog.js";
+import { askConfirm, setDialogLabels } from "./services/dialog.js";
 import axios from "axios";
 import './assets/base.scss'
 import Modal from "./components/helpers/Modal.vue";
@@ -9,6 +10,14 @@ const props = defineProps(['config']);
 const data = props.config;
 provide('constant', data.constant);
 provide('language', data.language);
+setDialogLabels({
+    cancel: translate(data.language, 'ASTROID_MANAGER_CANCEL', 'Cancel'),
+    ok: translate(data.language, 'ASTROID_MANAGER_OK', 'OK'),
+    yes: translate(data.language, 'ASTROID_MANAGER_YES', 'Yes'),
+    confirm: translate(data.language, 'ASTROID_MANAGER_CONFIRM_LABEL', 'Please confirm'),
+    notice: translate(data.language, 'ASTROID_MANAGER_NOTICE_LABEL', 'Notice'),
+});
+const t = (key, fallback, ...args) => translate(data.language, key, fallback, args);
 const sections = ref();
 const save_disabled = ref(false);
 onBeforeMount(()=>{
@@ -86,7 +95,7 @@ function elementState(widget) {
 }
 
 async function resetElement(widget) {
-    if (!(await askConfirm('Reset this widget to its default settings?', { confirmText: 'Reset', danger: true }))) {
+    if (!(await askConfirm(t('ASTROID_MANAGER_RESET_WIDGET_CONFIRM', 'Reset this widget to its default settings?'), { confirmText: t('ASTROID_MANAGER_RESET', 'Reset'), danger: true }))) {
         return;
     }
     const action_link = 'index.php?option=com_ajax&astroid=removeArticleElementData&ts='+Date.now();

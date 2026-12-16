@@ -1,5 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue";
+import { useT } from "../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['sidebarActive']);
 const props = defineProps({
@@ -158,32 +160,32 @@ onBeforeUnmount(() => {
   <aside class="as-sidebar">
     <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="asSidebar" aria-labelledby="asSidebarOffcanvasLabel">
       <div class="offcanvas-header border-bottom">
-        <h5 class="offcanvas-title" id="asSidebarOffcanvasLabel">Browse menu</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close" data-bs-target="#asSidebar"></button>
+        <h5 class="offcanvas-title" id="asSidebarOffcanvasLabel">{{ t('ASTROID_MANAGER_BROWSE_MENU', 'Browse menu') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" :aria-label="t('JCLOSE', 'Close')" data-bs-target="#asSidebar"></button>
       </div>
       <div class="offcanvas-body">
         <div class="as-sidebar-inner w-100">
           <div class="as-search" role="search">
             <i class="fas fa-magnifying-glass as-search-icon" aria-hidden="true"></i>
             <input ref="searchInput" v-model="query" type="search" class="form-control as-search-input" id="as-settings-search"
-                   placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false"
+                   :placeholder="t('ASTROID_MANAGER_SEARCH_SETTINGS', 'Search settings')" :aria-label="t('ASTROID_MANAGER_SEARCH_SETTINGS', 'Search settings')" autocomplete="off" spellcheck="false"
                    role="combobox" aria-controls="as-search-results" :aria-expanded="query.trim() !== ''"
                    :aria-activedescendant="results.length ? 'as-search-result-' + cursor : null"
                    @keydown.down.prevent="moveCursor(1)" @keydown.up.prevent="moveCursor(-1)"
                    @keydown.enter.prevent="selectResult(results[cursor])" @keydown.esc.prevent="query = ''">
-            <button v-if="query !== ''" type="button" class="as-search-clear" aria-label="Clear search" @click="clearSearch"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button v-if="query !== ''" type="button" class="as-search-clear" :aria-label="t('ASTROID_MANAGER_CLEAR_SEARCH', 'Clear search')" @click="clearSearch"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             <kbd v-else class="as-search-kbd" aria-hidden="true">{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd>
           </div>
-          <div v-if="query.trim() !== ''" class="as-search-results" id="as-search-results" role="listbox" aria-label="Search results">
+          <div v-if="query.trim() !== ''" class="as-search-results" id="as-search-results" role="listbox" :aria-label="t('ASTROID_MANAGER_SEARCH_RESULTS', 'Search results')">
             <a v-for="(item, idx) in results" :key="item.id" href="#" class="as-search-result" :class="{'active': idx === cursor}"
                :id="'as-search-result-' + idx" role="option" :aria-selected="idx === cursor"
                @click.prevent="selectResult(item)" @mousemove="cursor = idx">
               <span class="as-search-result-label">{{ item.label }}</span>
               <span class="as-search-result-path">{{ item.path }}</span>
             </a>
-            <p v-if="results.length === 0" class="as-search-empty mb-0" role="status">No settings match “{{ query.trim() }}”.</p>
+            <p v-if="results.length === 0" class="as-search-empty mb-0" role="status">{{ t('ASTROID_MANAGER_SEARCH_EMPTY', 'No settings match “%s”.', query.trim()) }}</p>
           </div>
-          <nav v-show="query.trim() === ''" class="as-links w-100" id="as-sidebar-nav" aria-label="Sidebar navigation">
+          <nav v-show="query.trim() === ''" class="as-links w-100" id="as-sidebar-nav" :aria-label="t('ASTROID_MANAGER_SIDEBAR_NAVIGATION', 'Sidebar navigation')">
             <ul class="as-links-nav list-unstyled mb-0 pb-3 pb-md-2">
               <li class="as-links-group" :class="{'active': group.name === props.activePage}" v-for="group in props.config.astroid_content" :key="group.name">
                 <a :href="`#`+group.name" class="as-page-link" :class="{'active': group.name === props.activePage}"

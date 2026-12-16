@@ -1,4 +1,6 @@
 <script setup>
+import { translate } from "./services/language.js";
+import { setDialogLabels } from "./services/dialog.js";
 import { onBeforeMount, ref, provide } from 'vue';
 import Layout from "./components/helpers/Layout.vue";
 import './assets/base.scss'
@@ -7,6 +9,13 @@ const data = props.config;
 const layout = ref('{"sections":[]}');
 provide('constant', data.constant);
 provide('language', data.language);
+setDialogLabels({
+    cancel: translate(data.language, 'ASTROID_MANAGER_CANCEL', 'Cancel'),
+    ok: translate(data.language, 'ASTROID_MANAGER_OK', 'OK'),
+    yes: translate(data.language, 'ASTROID_MANAGER_YES', 'Yes'),
+    confirm: translate(data.language, 'ASTROID_MANAGER_CONFIRM_LABEL', 'Please confirm'),
+    notice: translate(data.language, 'ASTROID_MANAGER_NOTICE_LABEL', 'Notice'),
+});
 onBeforeMount(()=>{
     layout.value = JSON.stringify(data.layout);
 })

@@ -3,6 +3,8 @@ import { computed, onBeforeMount, onUpdated, ref, watch } from 'vue';
 import { askConfirm } from "../../services/dialog.js";
 import { ColorPicker } from 'vue-color-kit'
 import 'vue-color-kit/dist/vue-color-kit.css'
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
@@ -38,7 +40,7 @@ function addVariable() {
 }
 
 async function removeVariable(index) {
-    if (await askConfirm('Remove this variable?', { confirmText: 'Remove', danger: true })) {
+    if (await askConfirm(t('ASTROID_MANAGER_REMOVE_VARIABLE_CONFIRM', 'Remove this variable?'), { confirmText: t('ASTROID_MANAGER_REMOVE', 'Remove'), danger: true })) {
         _showColorPicker[index] = false;
         list.value.splice(index, 1);
     }
