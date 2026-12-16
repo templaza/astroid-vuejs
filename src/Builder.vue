@@ -36,6 +36,8 @@ const config = props.config;
 // framework that is older than this app does not have yet.
 const t = Object.assign({
     undo: 'Undo',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
     redo: 'Redo',
     addSection: 'Add Section',
     addRow: 'Add a row to this section',
@@ -217,7 +219,7 @@ function onMessage(event) {
         onPage.value = paths;
         tell({ type: 'interact', enabled: interact.value });
         if (selected.value !== '') {
-            tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
+            tellSelection(true);
         }
     } else if (data.type === 'select' && data.element) {
         if (!own(data.element)) {
@@ -234,11 +236,15 @@ function onMessage(event) {
         const paths = {};
         data.elements.filter(own).forEach(element => { paths[element.path] = true; });
         onPage.value = paths;
-        tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: false });
+        tellSelection(false);
         if (reveal !== '' && paths[reveal]) {
             tell({ type: 'show', path: reveal, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
         }
         reveal = '';
+    } else if (data.type === 'action' && data.element) {
+        if (own(data.element) && data.element.path === selected.value) {
+            pageAction(data.name, data.element.path);
+        }
     } else if (data.type === 'shortcut') {
         if (data.name === 'undo') {
             undo();
@@ -252,6 +258,31 @@ function onMessage(event) {
 function selectionLayout() {
     const named = target.value && (target.value.type === 'layouts' || target.value.type === 'article_layouts');
     return { layout: named ? target.value.name : '', layoutType: named ? target.value.type : '' };
+}
+// The buttons the page shows on the selected part.
+function toolsOf(path) {
+    const node = path !== '' ? nodeAt(path) : null;
+    if (!node) {
+        return [];
+    }
+    const kind = kindOf(path);
+    const parent = nodeAt(ops.parentOf(path)) || layout.value;
+    const list = parent[{ section: 'sections', row: 'rows', column: 'cols', element: 'elements' }[kind]] || [];
+    const index = ops.indexOf(path);
+    const tools = [
+        { name: 'up', label: t.moveUp, disabled: index <= 0 },
+        { name: 'down', label: t.moveDown, disabled: index >= list.length - 1 }
+    ];
+    if (kind !== 'column') {
+        if (canDuplicate(path, node)) {
+            tools.push({ name: 'duplicate', label: t.duplicate });
+        }
+        tools.push({ name: 'remove', label: t.remove });
+    }
+    return tools;
+}
+function tellSelection(scroll) {
+    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value) });
 }
 function select(path, inFrame) {
     if (!nodeAt(path)) {
@@ -267,9 +298,7 @@ function select(path, inFrame) {
     }
     selected.value = path;
     panelKey.value++;
-    if (inFrame) {
-        tell({ type: 'select', path, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
-    }
+    tellSelection(inFrame);
 }
 // Bring a line of the list into view, with all that is inside it when that fits.
 function showLine(path) {
@@ -283,6 +312,7 @@ function showLine(path) {
 function deselect() {
     const left = selected.value;
     selected.value = '';
+    tellSelection(false);
     nextTick(() => {
         if (side.value) {
             side.value.scrollTop = treeScroll;
@@ -513,6 +543,25 @@ function act(name, path) {
         restructured('');
     } else if (name === 'toggle' && node) {
         ops.toggleState(node);
+        restructured('');
+    }
+}
+// A button on the selected part in the page. The part stays selected where that makes sense.
+function pageAction(name, path) {
+    if (state.value !== 'ready' || busy.value || !nodeAt(path)) {
+        return;
+    }
+    settle();
+    if (name === 'up' || name === 'down') {
+        const moved = ops.shift(layout.value, path, name === 'up' ? -1 : 1);
+        if (moved !== null) {
+            restructured(moved, moved);
+        }
+    } else if (name === 'duplicate' && canDuplicate(path, nodeAt(path)) && kindOf(path) !== 'column') {
+        const copy = ops.duplicateAt(layout.value, path);
+        restructured(copy, copy);
+    } else if (name === 'remove' && kindOf(path) !== 'column') {
+        ops.removeAt(layout.value, path);
         restructured('');
     }
 }
