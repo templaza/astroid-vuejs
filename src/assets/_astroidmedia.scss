@@ -89,10 +89,35 @@
             outline: 2px solid var(--as-violet);
             outline-offset: 2px;
         }
+        // The file this field currently uses
         &.is-current {
             --bs-border-style: solid;
             --bs-border-color: var(--as-violet);
-            box-shadow: 0 0 0 2px rgba(var(--as-violet-rgb), .35);
+            --bs-border-width: 2px;
+            box-shadow: 0 0 0 4px rgba(var(--as-violet-rgb), .3);
+            &::after {
+                content: '\2713';
+                position: absolute;
+                top: -.625rem;
+                right: -.625rem;
+                z-index: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 1.5rem;
+                height: 1.5rem;
+                font-size: .875rem;
+                font-weight: 700;
+                line-height: 1;
+                color: #fff;
+                background-color: var(--as-violet-bg);
+                border: 2px solid var(--bs-body-bg);
+                border-radius: 50%;
+            }
+            + div .form-text {
+                color: var(--as-violet);
+                font-weight: 600;
+            }
         }
     }
     .media-item {
