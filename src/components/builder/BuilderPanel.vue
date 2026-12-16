@@ -10,12 +10,14 @@ const props = defineProps({
     path: { type: String, required: true },
     element: { type: Object, required: true },
     form: { type: Object, required: true },
+    label: { type: String, default: '' },
     colorMode: { type: Number, default: 0 },
     layoutType: { type: String, default: '' },
     text: { type: Object, default: () => ({}) }
 });
 const params = ref({});
 const activeTab = ref(0);
+const root = ref(null);
 let last = '';
 let ready = false;
 let timer = null;
@@ -61,6 +63,13 @@ watch(params, () => {
     clearTimeout(timer);
     timer = setTimeout(push, 250);
 }, { deep: true });
+// Another tab starts at its top, not where the last one was left.
+watch(activeTab, () => {
+    const scroller = root.value ? root.value.closest('.as-builder-side') : null;
+    if (scroller) {
+        scroller.scrollTop = 0;
+    }
+});
 onBeforeUnmount(() => {
     if (timer !== null) {
         clearTimeout(timer);
@@ -68,7 +77,11 @@ onBeforeUnmount(() => {
     }
 });
 
+// The name of the kind of part, as the list shows it. Rows and columns of older layouts carry no type.
 const typeLabel = computed(() => {
+    if (props.label !== '') {
+        return props.label;
+    }
     const info = props.form && props.form.info ? props.form.info : null;
     if (info && typeof info.title === 'string' && info.title !== '') {
         return info.title;
@@ -94,19 +107,21 @@ const labelOnTop = ['astroidpreloaders', 'astroidmedia', 'astroidcolor', 'astroi
 const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
 </script>
 <template>
-    <section class="as-builder-panel astroid-modal" :aria-label="typeLabel">
-        <header class="as-builder-panel-head">
-            <button type="button" class="as-builder-back" @click="emit('close')">&larr; {{ props.text.structure }}</button>
-            <div class="astroid-modal-heading">
-                <ElementIcon v-if="form.info && form.info.icon" :icon="form.info.icon" />
-                <span class="astroid-modal-type">{{ typeLabel }}</span>
-            </div>
-        </header>
-        <ul class="astroid-modal-tabs nav nav-tabs mt-0" role="tablist">
-            <li v-for="(fieldset, idx) in form.content" :key="fieldset.name" class="nav-item" role="presentation">
-                <button class="nav-link" :class="{ active: idx === activeTab }" type="button" role="tab" :aria-selected="idx === activeTab ? 'true' : 'false'" @click="activeTab = idx">{{ fieldset.label }}</button>
-            </li>
-        </ul>
+    <section ref="root" class="as-builder-panel astroid-modal" :aria-label="typeLabel">
+        <div class="as-builder-panel-top">
+            <header class="as-builder-panel-head">
+                <button type="button" class="as-builder-back" @click="emit('close')">&larr; {{ props.text.structure }}</button>
+                <div class="astroid-modal-heading">
+                    <ElementIcon v-if="form.info && form.info.icon" :icon="form.info.icon" />
+                    <span class="astroid-modal-type">{{ typeLabel }}</span>
+                </div>
+            </header>
+            <ul class="astroid-modal-tabs nav nav-tabs mt-0" role="tablist">
+                <li v-for="(fieldset, idx) in form.content" :key="fieldset.name" class="nav-item" role="presentation">
+                    <button class="nav-link" :class="{ active: idx === activeTab }" type="button" role="tab" :aria-selected="idx === activeTab ? 'true' : 'false'" @click="activeTab = idx">{{ fieldset.label }}</button>
+                </li>
+            </ul>
+        </div>
         <div class="as-builder-panel-body">
             <div v-for="(fieldset, idx) in form.content" :key="fieldset.name" v-show="idx === activeTab" role="tabpanel">
                 <div v-for="(group, gid) in fieldset.childs" :key="gid" :class="`group-` + gid" v-show="checkShowGroup(group.fields)">

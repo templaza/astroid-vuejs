@@ -31,11 +31,12 @@
         display: flex;
         gap: 0.5rem;
     }
-    // Save when there is nothing to save: the same button, faded.
+    // Save when there is nothing to save must not look like a button that can be pressed.
     .btn-as-primary {
-        --bs-btn-disabled-color: var(--bs-white);
-        --bs-btn-disabled-bg: var(--as-violet-bg);
-        --bs-btn-disabled-border-color: var(--as-violet-bg);
+        --bs-btn-disabled-color: var(--bs-secondary-color);
+        --bs-btn-disabled-bg: var(--bs-secondary-bg);
+        --bs-btn-disabled-border-color: var(--bs-border-color);
+        --bs-btn-disabled-opacity: 1;
     }
     .btn-as-light {
         --bs-btn-disabled-color: var(--bs-gray-600);
@@ -52,7 +53,8 @@
         min-height: 0;
     }
     .as-builder-side {
-        flex: 0 0 24rem;
+        // The settings were made for a dialog: give them room where the screen has it.
+        flex: 0 0 clamp(24rem, 30vw, 30rem);
         max-width: 45vw;
         overflow-y: auto;
         border-inline-end: 1px solid var(--bs-border-color, #dee2e6);
@@ -132,6 +134,12 @@
             padding-inline: 0.5rem;
             font-size: 0.875rem;
         }
+    }
+    // The name of the part and its tabs stay in view while the settings scroll.
+    .as-builder-panel-top {
+        position: sticky;
+        top: 0;
+        z-index: 5;
     }
     .as-builder-panel-head {
         display: flex;

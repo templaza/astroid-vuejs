@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 import axios from 'axios';
 import { createApi } from './services/api';
 import { Utilities } from './services/utilities';
@@ -24,7 +24,8 @@ import './assets/builder.scss'
  * same in both.
  *
  * config: endpoint, token, target ({style} or {type, template, name}), title, return, text, theme,
- * keepalive ({url, interval}), constant and language (the same as the Layout Builder gets).
+ * colorMode (1 when the template has a dark colour mode), keepalive ({url, interval}), constant
+ * and language (the same as the Layout Builder gets).
  */
 const props = defineProps(['config']);
 const config = props.config;
@@ -54,6 +55,7 @@ setNotifyLabels({
 const layout = ref(null);
 const target = ref(null);
 const frame = ref(null);
+const side = ref(null);
 const frameUrl = ref('');
 const state = ref('loading');      // loading | ready | ended
 const sync = ref('');              // '' | draft | saving | saved
@@ -67,6 +69,7 @@ const onPage = ref({});            // the paths the page shows
 
 let previewUrl = '';
 let renewTimer = null;
+let treeScroll = 0;
 let aliveTimer = null;
 let draftTimer = null;
 let sending = false;
@@ -169,6 +172,8 @@ const selectedForm = computed(() => {
     const node = selectedNode.value;
     return node ? config.constant.form_template[formType(selected.value, node)] || null : null;
 });
+// Whether the template has a light and a dark colour mode: colour fields then take two colours.
+const colorMode = parseInt(config.colorMode, 10) === 1 ? 1 : 0;
 const layoutType = computed(() => target.value && target.value.type !== 'style' ? target.value.type : '');
 
 // ---- the frame ------------------------------------------------------------------------------
@@ -223,6 +228,14 @@ function select(path, inFrame) {
     if (!nodeAt(path)) {
         return;
     }
+    // The list and the settings share one scrolling column: the settings start at their top,
+    // and the list is found again where it was left.
+    if (side.value) {
+        if (selected.value === '') {
+            treeScroll = side.value.scrollTop;
+        }
+        nextTick(() => { if (side.value) side.value.scrollTop = 0; });
+    }
     selected.value = path;
     panelKey.value++;
     if (inFrame) {
@@ -231,6 +244,7 @@ function select(path, inFrame) {
 }
 function deselect() {
     selected.value = '';
+    nextTick(() => { if (side.value) side.value.scrollTop = treeScroll; });
 }
 function toggleInteract() {
     interact.value = !interact.value;
@@ -447,9 +461,9 @@ onBeforeUnmount(() => {
             <button v-if="state === 'ready'" type="button" class="btn-close ms-auto" :aria-label="t.dismiss" @click="notice = null"></button>
         </div>
         <div class="as-builder-body">
-            <aside class="as-builder-side">
+            <aside ref="side" class="as-builder-side">
                 <template v-if="state === 'ready'">
-                    <BuilderPanel v-if="selectedNode && selectedForm" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
+                    <BuilderPanel v-if="selectedNode && selectedForm" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
                         <p v-if="selectedNode" class="alert alert-warning m-3">{{ t.noSettings }}</p>
                         <BuilderTree :items="tree" :selected="selected" :text="t" @select="(path) => select(path, true)" />
