@@ -24,7 +24,7 @@ const updatePreset = ref({});
 const mainLayout_saved = ref(true);
 let saveWarning = {
   title: 'Layouts not saved',
-  body: 'You have some layouts that are not saved yet. Do you want to save them now?',
+  body: t('ASTROID_MANAGER_YOU_HAVE_SOME_LAYOUTS_THAT_ARE_NOT_SAVED_YET_DO', 'You have some layouts that are not saved yet. Do you want to save them now?'),
   confirmText: 'Yes, Back to Layouts',
   cancelText: 'No, Discard'
 };
@@ -445,7 +445,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
       </div>
     <nav class="nav justify-content-center mb-3 astroid-footer-links">
       <a class="nav-link d-inline-flex align-items-center" :href="constant.donate.link" :title="constant.donate.text" target="_blank"><img :src="constant.donate.image" :alt="constant.donate.text" class="me-2">{{ constant.donate.text }}</a>
-        <a class="nav-link" :href="constant.jed_link" :title="t('ASTROID_MANAGER_RATE_AND_REVIEW', 'Rate and review for us')" target="_blank"><i v-if="constant.cms_name === `joomla`" class="fa-brands fa-joomla me-2"></i><span v-if="constant.cms_name === `joomla`">Astroid on JED</span><span v-else>Moon on Moodle</span></a>
+        <a class="nav-link" :href="constant.jed_link" :title="t('ASTROID_MANAGER_RATE_AND_REVIEW', 'Rate and review for us')" target="_blank"><i v-if="constant.cms_name === `joomla`" class="fa-brands fa-joomla me-2"></i><span v-if="constant.cms_name === `joomla`">{{ t('ASTROID_MANAGER_ASTROID_ON_JED', 'Astroid on JED') }}</span><span v-else>{{ t('ASTROID_MANAGER_MOON_ON_MOODLE', 'Moon on Moodle') }}</span></a>
       <a class="nav-link" :href="constant.document_link" :title="t('ASTROID_MANAGER_GO_TO_DOCUMENTATION', 'Go to Documentation')" target="_blank">{{ t('ASTROID_MANAGER_DOCUMENTATION', 'Documentation') }}</a>
     </nav>
       <button type="button" id="saveWarningBtn" class="btn btn-primary d-none" data-bs-toggle="modal" data-bs-target="#saveWarning"></button>

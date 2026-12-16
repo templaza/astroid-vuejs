@@ -306,8 +306,8 @@ function handleSaveResponse(responseData, action) {
     const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
     if (responseData.status === 'success') {
         toast_msg.icon = 'fa-solid fa-rocket';
-        toast_msg.header = (isMain ? 'Layout ' : 'Sub-Layout ')+formInfo.title+' is saved.';
-        toast_msg.body = isMain ? 'You can use it to display your website.' : 'You can use it to contribute to your layout builder.';
+        toast_msg.header = isMain ? t('ASTROID_MANAGER_LAYOUT_IS_SAVED', 'Layout %s is saved.', formInfo.title) : t('ASTROID_MANAGER_SUB_LAYOUT_IS_SAVED', 'Sub-layout %s is saved.', formInfo.title);
+        toast_msg.body = isMain ? t('ASTROID_MANAGER_LAYOUT_SAVED_HINT', 'You can use it to display your website.') : t('ASTROID_MANAGER_SUBLAYOUT_SAVED_HINT', 'You can use it in your layout builder.');
         toast_msg.color = 'green';
         save_disabled.value = false;
         layouts.value[responseData.data.name] = {
@@ -346,7 +346,7 @@ function handleSaveResponse(responseData, action) {
         }
     } else {
         toast_msg.icon = 'fa-regular fa-face-sad-tear';
-        toast_msg.header = (isMain ? 'Layout ' : 'Sub-layout ')+formInfo.title+' is not saved.';
+        toast_msg.header = isMain ? t('ASTROID_MANAGER_LAYOUT_IS_NOT_SAVED', 'Layout %s is not saved.', formInfo.title) : t('ASTROID_MANAGER_SUB_LAYOUT_IS_NOT_SAVED', 'Sub-layout %s is not saved.', formInfo.title);
         toast_msg.body = responseData.message;
         toast_msg.color = 'red';
     }
@@ -457,7 +457,7 @@ function handleDeleteLayoutResponse(responseData) {
         callAjax();
     } else {
         toast_msg.icon = 'fa-regular fa-face-sad-tear';
-        toast_msg.header = 'Error!';
+        toast_msg.header = t('ASTROID_MANAGER_ERROR', 'Error!');
         toast_msg.body = responseData.message;
         toast_msg.color = 'red';
     }
@@ -674,7 +674,7 @@ function isSystemLayout(name) {
                                         <a class="nav-link py-0 ps-3 pe-1" href="#" :title="t('ASTROID_MANAGER_EDIT_ELEMENT', 'Edit Element')" @click.prevent="editLayout(item.name)"><i class="fas fa-edit"></i></a>
                                     </li>
                                     <li v-if="isMain && constant.cms_name === `moodle` && item.layout === `custom`" class="nav-item">
-                                        <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" title="Page url" target="_blank"><i class="fas fa-link"></i></a>
+                                        <a class="nav-link py-0 px-1" :href="constant.root_url + `local/moon/page.php?id=` + item.name" :title="t('ASTROID_MANAGER_PAGE_URL', 'Page url')" target="_blank"><i class="fas fa-link"></i></a>
                                     </li>
                                     <li class="nav-item">
                                         <a class="nav-link py-0 pe-0 ps-1" href="#" @click.prevent="deleteLayout(item)" :title="t('ASTROID_MANAGER_REMOVE_ELEMENT', 'Remove Element')"><i class="fas fa-trash-alt"></i></a>
@@ -696,7 +696,7 @@ function isSystemLayout(name) {
             </div>
         </div>
         <div v-else class="astroid-layout px-2">
-            <h6>Layouts:<a v-if="props.field.help !== ``" class="link-secondary" :href="props.field.help" :title="t('JHELP', 'Help')" target="_blank"><i class="fa-solid fa-circle-question fa-sm ms-1"></i></a></h6>
+            <h6>{{ t('ASTROID_MANAGER_LAYOUTS', 'Layouts:') }}<a v-if="props.field.help !== ``" class="link-secondary" :href="props.field.help" :title="t('JHELP', 'Help')" target="_blank"><i class="fa-solid fa-circle-question fa-sm ms-1"></i></a></h6>
             <div class="layout-toolbar card card-body">
                 <div class="row row-cols-auto g-2">
                     <div v-for="item in items">
@@ -729,7 +729,7 @@ function isSystemLayout(name) {
             }" />
                 <div v-if="isMain && ajaxloading" class="loading-frame position-absolute top-0 start-0 bottom-0 end-0 bg-body d-flex justify-content-center align-items-center flex-column" style="--bs-bg-opacity: .8;">
                     <i class="fa-solid fa-basketball fa-bounce fa-3x" style="--fa-bounce-land-scale-x: 1.2;--fa-bounce-land-scale-y: .8;--fa-bounce-rebound: 5px;"></i>
-                    <div class="fa-beat-fade mt-3" style="--fa-beat-fade-opacity: 0.1; --fa-beat-fade-scale: 1.05;">Loading...</div>
+                    <div class="fa-beat-fade mt-3" style="--fa-beat-fade-opacity: 0.1; --fa-beat-fade-scale: 1.05;">{{ t('ASTROID_MANAGER_LOADING', 'Loading...') }}</div>
                 </div>
             </div>
             <div class="modal fade" :id="props.field.input.id+`_saveLayout`" tabindex="-1" :aria-labelledby="props.field.input.id+`saveLayoutLabel`" aria-hidden="true">
@@ -749,7 +749,7 @@ function isSystemLayout(name) {
                                 </div>
                                 <div class="mb-3">
                                     <label :for="props.field.input.id+`_saveLayout_title`" class="form-label">{{ language.JGLOBAL_TITLE }}</label>
-                                    <input type="text" v-model="formInfo.title" class="form-control" :id="props.field.input.id+`_saveLayout_title`" ref="_formTitle" placeholder="Title" required>
+                                    <input type="text" v-model="formInfo.title" class="form-control" :id="props.field.input.id+`_saveLayout_title`" ref="_formTitle" :placeholder="t('ASTROID_MANAGER_TITLE', 'Title')" required>
                                 </div>
                                 <div class="mb-3">
                                     <label :for="props.field.input.id+`_saveLayout_desc`" class="form-label">{{ language.JGLOBAL_DESCRIPTION }}</label>
@@ -779,7 +779,7 @@ function isSystemLayout(name) {
             <div v-if="!isInlineLayout" class="as-sublayout-bottom-toolbox sticky-bottom bg-body-tertiary px-4 py-3 border border-bottom-0 rounded-top-3 mt-5">
                 <template v-if="isMain">
                     <a href="#" @click.prevent="saveLayout(formInfo.name !== `` ? 'apply' : 'new')" class="btn btn-sm btn-as btn-as-primary me-2" :title="t('ASTROID_MANAGER_SAVE_THIS_LAYOUT', 'Save this layout')" :disabled="save_disabled" v-html="`<i class='fa-solid fa-floppy-disk me-2'></i>`+language.JAPPLY"></a>
-                    <a v-if="formInfo.name !== `` && formInfo.name !== props.modelValue" href="#" class="btn btn-sm btn-as btn-as-light me-2" @click.prevent="markAsDefault()" :disabled="save_disabled">Mark as Default</a>
+                    <a v-if="formInfo.name !== `` && formInfo.name !== props.modelValue" href="#" class="btn btn-sm btn-as btn-as-light me-2" @click.prevent="markAsDefault()" :disabled="save_disabled">{{ t('ASTROID_MANAGER_MARK_AS_DEFAULT', 'Mark as Default') }}</a>
                 </template>
                 <template v-else>
                     <a v-if="formInfo.name !== ``" href="#" @click.prevent="saveLayout('apply')" class="btn btn-sm btn-as btn-as-primary me-2" :disabled="save_disabled">{{ language.JAPPLY }}</a>
@@ -788,8 +788,8 @@ function isSystemLayout(name) {
                 <a v-if="formInfo.name !== ``" href="#" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_saveLayout`" class="btn btn-sm btn-as btn-as-light me-2" :disabled="save_disabled">{{ language.TPL_ASTROID_EDIT_INFO }}</a>
                 <a v-if="canLoadDefault" href="#" @click.prevent="loadDefault()" class="btn btn-sm btn-as btn-as-light me-2" :disabled="save_disabled">{{ language.TPL_ASTROID_LOAD_DEFAULT_SETTINGS }}</a>
                 <div v-if="!isMain || formInfo.name !== ``" class="btn-group me-2" role="group" :aria-label="t('ASTROID_MANAGER_IMPORT_EXPORT', 'Import / Export')">
-                    <button type="button" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_importLayout`" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled"><i class="fa-solid fa-file-import me-2"></i>Import</button>
-                    <button v-if="formInfo.name !== ``" type="button" @click.prevent="exportLayout()" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled"><i class="fa-solid fa-file-export me-2"></i>Export</button>
+                    <button type="button" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_importLayout`" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled"><i class="fa-solid fa-file-import me-2"></i>{{ t('ASTROID_MANAGER_IMPORT', 'Import') }}</button>
+                    <button v-if="formInfo.name !== ``" type="button" @click.prevent="exportLayout()" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled"><i class="fa-solid fa-file-export me-2"></i>{{ t('ASTROID_MANAGER_EXPORT', 'Export') }}</button>
                 </div>
                 <a href="#" @click.prevent="cancelLayout()" class="btn btn-sm btn-as btn-as-light" :disabled="save_disabled">{{ isMain ? language.ASTROID_TEMPLATE_CLOSE : language.JCANCEL }}</a>
             </div>
@@ -797,13 +797,13 @@ function isSystemLayout(name) {
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h3 class="modal-title fs-5" :id="props.field.input.id+`_importLayoutLabel`">Import</h3>
+                            <h3 class="modal-title fs-5" :id="props.field.input.id+`_importLayoutLabel`">{{ t('ASTROID_MANAGER_IMPORT', 'Import') }}</h3>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('JCLOSE', 'Close')" :id="props.field.input.id+`_importLayout_close`"></button>
                         </div>
                         <div class="modal-body">
                             <div>
                                 <div class="mb-3">
-                                    <label :for="props.field.input.id+`_importLayout_file`" class="form-label">Click to select JSON file</label>
+                                    <label :for="props.field.input.id+`_importLayout_file`" class="form-label">{{ t('ASTROID_MANAGER_CLICK_TO_SELECT_JSON_FILE', 'Click to select JSON file') }}</label>
                                     <input class="form-control" type="file" ref="importInput" @change="importFiles = $event.target.files" :id="props.field.input.id+`_importLayout_file`">
                                 </div>
                             </div>
@@ -815,14 +815,13 @@ function isSystemLayout(name) {
                     </div>
                 </div>
             </div>
-            <button :id="props.field.input.id+`_saveLayout_opendialog`" class="d-none" type="button" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_saveLayout`">Open Dialog</button>
+            <button :id="props.field.input.id+`_saveLayout_opendialog`" class="d-none" type="button" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_saveLayout`">{{ t('ASTROID_MANAGER_OPEN_DIALOG', 'Open Dialog') }}</button>
         </div>
         <div class="toast-container position-fixed bottom-0 end-0 p-3">
             <div :id="props.field.input.id+`_saveLayoutToast`" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
                 <div class="toast-header">
                     <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
                     <strong class="me-auto">{{ toast_msg.header }}</strong>
-                    <small>1 second ago</small>
                     <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
                 </div>
                 <div v-if="isMain" class="toast-body" v-html="toast_msg.body"></div>

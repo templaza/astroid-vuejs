@@ -29,6 +29,8 @@ import AstroidGetPro from "./AstroidGetPro.vue";
 import Regions from "./Regions.vue";
 import FromTo from "./FromTo.vue";
 import Tag from "./Tag.vue";
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:contentlayout', 'update:loadPreset', 'update:getPreset', 'update:subFormState', 'update:presetState', 'update:mainLayoutState', 'update:layoutUnsaved']);
 const props = defineProps({
@@ -129,7 +131,7 @@ function removeDynamicField() {
 </script>
 <template>
     <div v-if="constant.is_pro && typeof props.field.input.dynamic !== `undefined` && props.field.input.dynamic && dynamicFields.length" class="dynamic-select dropdown position-absolute end-0 ">
-        <button type="button" class="btn btn-link dropdown-toggle link-body-emphasis px-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-database me-2"></i>Dynamic</button>
+        <button type="button" class="btn btn-link dropdown-toggle link-body-emphasis px-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-database me-2"></i>{{ t('ASTROID_MANAGER_DYNAMIC', 'Dynamic') }}</button>
         <ul class="dropdown-menu">
             <li v-for="(field, key) in dynamicFields" :key="key">
                 <hr v-if="field.type === `heading` && key !== 0" class="dropdown-divider">

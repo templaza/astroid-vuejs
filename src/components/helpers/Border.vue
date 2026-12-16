@@ -2,6 +2,8 @@
 import {onBeforeMount, ref, computed, onMounted, inject, watch, onUnmounted} from 'vue';
 import { ColorPicker } from 'vue-color-kit'
 import Spacing from "@/components/helpers/Spacing.vue";
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field', 'colorMode']);
@@ -85,7 +87,7 @@ watch(border_text, (newText) => {
 <template>
     <div class="row g-3">
         <div v-if="data.border_style !== `none`" class="col-12">
-            <label class="form-label">Width</label>
+            <label class="form-label">{{ t('ASTROID_MANAGER_WIDTH', 'Width') }}</label>
             <Spacing v-model="data.border_width" :field="{
                 id: props.field.id,
                 input: {
@@ -95,13 +97,13 @@ watch(border_text, (newText) => {
             }" />
         </div>
         <div :class="{'col-6' : data.border_style !== `none`, 'col-12' : data.border_style === `none`}">
-            <label class="form-label" :for="props.field.input.id + `_border_style`">Border Style</label>
+            <label class="form-label" :for="props.field.input.id + `_border_style`">{{ t('ASTROID_MANAGER_BORDER_STYLE', 'Border Style') }}</label>
             <select class="form-select" v-model="data.border_style" :id="props.field.input.id + `_border_style`">
-                <option value="solid">Solid</option>
-                <option value="dotted">Dotted</option>
-                <option value="dashed">Dashed</option>
-                <option value="double">Double</option>
-                <option value="none">None</option>
+                <option value="solid">{{ t('ASTROID_MANAGER_SOLID', 'Solid') }}</option>
+                <option value="dotted">{{ t('ASTROID_MANAGER_DOTTED', 'Dotted') }}</option>
+                <option value="dashed">{{ t('ASTROID_MANAGER_DASHED', 'Dashed') }}</option>
+                <option value="double">{{ t('ASTROID_MANAGER_DOUBLE', 'Double') }}</option>
+                <option value="none">{{ t('ASTROID_MANAGER_NONE', 'None') }}</option>
             </select>
         </div>
         <div v-if="data.border_style !== `none`" class="col-6 astroid-color">
@@ -111,10 +113,10 @@ watch(border_text, (newText) => {
                     'col-12': (props.colorMode === 0)
                 }">
                     <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-light`" :style="{'color': data.border_color.light}" @click="showColorPicker('light')"></i>
-                    <div v-if="props.colorMode === 1">Light</div>
+                    <div v-if="props.colorMode === 1">{{ t('ASTROID_MANAGER_LIGHT', 'Light') }}</div>
                 </div>
                 <div v-if="props.colorMode === 1" class="col text-center py-3">
-                    <div class="btn-group" role="group" aria-label="Copy Color">
+                    <div class="btn-group" role="group" :aria-label="t('ASTROID_MANAGER_COPY_COLOR', 'Copy Color')">
                         <button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('dark')"><i class="fa-solid fa-caret-left"></i></button><button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('light')"><i class="fa-solid fa-caret-right"></i></button>
                     </div>
                 </div>
@@ -123,7 +125,7 @@ watch(border_text, (newText) => {
                     'col-12': (props.colorMode === 2)
                 }">
                     <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-dark`" :style="{'color': data.border_color.dark}" @click="showColorPicker('dark')"></i>
-                    <div v-if="props.colorMode === 1">Dark</div>
+                    <div v-if="props.colorMode === 1">{{ t('ASTROID_MANAGER_DARK', 'Dark') }}</div>
                 </div>
             </div>
             <input type="hidden" :name="props.field.input.name+`[font_color]`" :id="props.field.input.id+`_font_color`" v-model="props.modelValue['font_color']" />

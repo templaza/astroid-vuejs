@@ -1,6 +1,8 @@
 <script setup>
 import {computed, inject, onMounted, ref} from 'vue';
 import axios from "axios";
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
@@ -75,7 +77,7 @@ function selectIcon(icon) {
     </div>
     <div v-if="showIconsBox" class="card asicon-box">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <input type="text" class="form-control me-3" placeholder="Find your icon" v-model="searchText">
+            <input type="text" class="form-control me-3" :placeholder="t('ASTROID_MANAGER_FIND_YOUR_ICON', 'Find your icon')" v-model="searchText">
             <button type="button" class="btn-close" @click.prevent="showIconsBox = false"></button>
         </div>
         <div class="card-body">

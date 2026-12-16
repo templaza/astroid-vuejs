@@ -3,6 +3,8 @@ import { reactive, onUpdated, inject } from 'vue';
 import { showAlert } from "../../services/dialog.js";
 import axios from "axios";
 import { useDropzone } from "vue3-dropzone";
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const props = defineProps({
     media: { type: String, default: ''},
@@ -91,7 +93,7 @@ onUpdated(()=>{
     <div class="file-item" v-for="(file, index) in state.files" :key="index">
       <span>{{ file.name }}</span>
       <span class="delete-file" @click="handleClickDeleteFile(index)"
-      >Delete</span
+      >{{ t('ASTROID_MANAGER_DELETE', 'Delete') }}</span
       >
     </div>
   </div>
@@ -103,11 +105,11 @@ onUpdated(()=>{
         <input v-bind="getInputProps()" />
         <div v-if="isDragActive" class="text-center py-5">
             <i class="fas fa-cloud-arrow-up fa-4x mb-3"></i>
-            <div>Drop the files here ...</div>
+            <div>{{ t('ASTROID_MANAGER_DROP_THE_FILES_HERE', 'Drop the files here ...') }}</div>
         </div>
         <div v-else class="text-center py-5">
             <i class="fas fa-cloud-arrow-up fa-4x mb-3"></i>
-            <div>Drag and drop files here, or Click to select files</div>
+            <div>{{ t('ASTROID_MANAGER_DRAG_AND_DROP_FILES_HERE_OR_CLICK_TO_SELECT_FILE', 'Drag and drop files here, or Click to select files') }}</div>
         </div>
     </div>
   </div>

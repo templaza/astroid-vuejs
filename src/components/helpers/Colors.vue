@@ -1,6 +1,8 @@
 <script setup>
 import {onMounted, onUpdated, reactive, ref, inject, onUnmounted} from 'vue';
 import { ColorPicker } from 'vue-color-kit'
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
@@ -140,19 +142,19 @@ function copyColor(from) {
                 :id="props.field.input.id+`-colorcircle-light`" :title="chipTitle('light')" :aria-label="chipTitle('light')" :aria-expanded="_showColorPicker && _currentColorMode === 'light'" @click="toggleColorPicker('light')">
             <span class="as-color-swatch"><span :style="{'background-color': _color.light}"></span></span>
             <span class="as-color-text">
-                <span v-if="props.colorMode === 1" class="as-color-mode"><i class="fa-solid fa-sun" aria-hidden="true"></i>Light</span>
+                <span v-if="props.colorMode === 1" class="as-color-mode"><i class="fa-solid fa-sun" aria-hidden="true"></i>{{ t('ASTROID_MANAGER_LIGHT', 'Light') }}</span>
                 <span class="as-color-value" :class="{'is-empty': !_color.light}">{{ formatColor(_color.light) }}</span>
             </span>
         </button>
-        <div v-if="props.colorMode === 1" class="as-color-copy" role="group" aria-label="Copy Color">
-            <button type="button" title="Copy the dark color to light" aria-label="Copy the dark color to light" @click.prevent="copyColor('dark')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-            <button type="button" title="Copy the light color to dark" aria-label="Copy the light color to dark" @click.prevent="copyColor('light')"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+        <div v-if="props.colorMode === 1" class="as-color-copy" role="group" :aria-label="t('ASTROID_MANAGER_COPY_COLOR', 'Copy Color')">
+            <button type="button" :title="t('ASTROID_MANAGER_COPY_THE_DARK_COLOR_TO_LIGHT', 'Copy the dark color to light')" :aria-label="t('ASTROID_MANAGER_COPY_THE_DARK_COLOR_TO_LIGHT', 'Copy the dark color to light')" @click.prevent="copyColor('dark')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+            <button type="button" :title="t('ASTROID_MANAGER_COPY_THE_LIGHT_COLOR_TO_DARK', 'Copy the light color to dark')" :aria-label="t('ASTROID_MANAGER_COPY_THE_LIGHT_COLOR_TO_DARK', 'Copy the light color to dark')" @click.prevent="copyColor('light')"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
         </div>
         <button v-if="props.colorMode === 1 || props.colorMode === 2" type="button" class="as-color-chip" :class="{'active': _showColorPicker && _currentColorMode === 'dark'}"
                 :id="props.field.input.id+`-colorcircle-dark`" :title="chipTitle('dark')" :aria-label="chipTitle('dark')" :aria-expanded="_showColorPicker && _currentColorMode === 'dark'" @click="toggleColorPicker('dark')">
             <span class="as-color-swatch"><span :style="{'background-color': _color.dark}"></span></span>
             <span class="as-color-text">
-                <span v-if="props.colorMode === 1" class="as-color-mode"><i class="fa-solid fa-moon" aria-hidden="true"></i>Dark</span>
+                <span v-if="props.colorMode === 1" class="as-color-mode"><i class="fa-solid fa-moon" aria-hidden="true"></i>{{ t('ASTROID_MANAGER_DARK', 'Dark') }}</span>
                 <span class="as-color-value" :class="{'is-empty': !_color.dark}">{{ formatColor(_color.dark) }}</span>
             </span>
         </button>

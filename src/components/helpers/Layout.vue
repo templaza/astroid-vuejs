@@ -474,8 +474,8 @@ function handleSaveResponse(responseData) {
     const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
     if (responseData.status === 'success') {
         toast_msg.icon = 'fa-solid fa-rocket';
-        toast_msg.header = 'Sub-Layout '+formInfo.title+' is saved.';
-        toast_msg.body = 'You can use it to contribute to your layout builder.';
+        toast_msg.header = t('ASTROID_MANAGER_SUB_LAYOUT_IS_SAVED', 'Sub-layout %s is saved.', formInfo.title);
+        toast_msg.body = t('ASTROID_MANAGER_SUBLAYOUT_SAVED_HINT', 'You can use it in your layout builder.');
         toast_msg.color = 'green';
         save_disabled.value = false;
         formInfo.title = '';
@@ -489,7 +489,7 @@ function handleSaveResponse(responseData) {
         _showSublayoutModal.value = false;
     } else {
         toast_msg.icon = 'fa-regular fa-face-sad-tear';
-        toast_msg.header = 'Sub-layout '+formInfo.title+' is not saved.';
+        toast_msg.header = t('ASTROID_MANAGER_SUB_LAYOUT_IS_NOT_SAVED', 'Sub-layout %s is not saved.', formInfo.title);
         toast_msg.body = responseData.message;
         toast_msg.color = 'red';
     }
@@ -621,18 +621,18 @@ async function saveSublayout() {
                     <div class="modal-body">
                         <div>
                             <div class="mb-3">
-                                <label :for="props.field.input.id+`_saveLayout_title`" class="form-label">Title</label>
-                                <input type="text" v-model="formInfo.title" class="form-control" :id="props.field.input.id+`_saveLayout_title`" placeholder="Title" ref="_subFormTitle" required>
+                                <label :for="props.field.input.id+`_saveLayout_title`" class="form-label">{{ t('ASTROID_MANAGER_TITLE', 'Title') }}</label>
+                                <input type="text" v-model="formInfo.title" class="form-control" :id="props.field.input.id+`_saveLayout_title`" :placeholder="t('ASTROID_MANAGER_TITLE', 'Title')" ref="_subFormTitle" required>
                             </div>
                             <div class="mb-3">
-                                <label :for="props.field.input.id+`_saveLayout_desc`" class="form-label">Description</label>
+                                <label :for="props.field.input.id+`_saveLayout_desc`" class="form-label">{{ t('ASTROID_MANAGER_DESCRIPTION', 'Description') }}</label>
                                 <textarea class="form-control" v-model="formInfo.desc" :id="props.field.input.id+`_saveLayout_desc`" rows="3"></textarea>
                             </div>
                             <div v-if="formInfo.thumbnail !== ``" class="mb-3">
                                 <img class="img-thumbnail" :src="constant.site_url + `/media/templates/site/` + constant.tpl_template_name + `/images/layouts/` + formInfo.thumbnail" :alt="formInfo.title">
                             </div>
                             <div class="mb-3">
-                                <label :for="props.field.input.id+`_saveLayout_thumbnail`" class="form-label">Select your thumbnail</label>
+                                <label :for="props.field.input.id+`_saveLayout_thumbnail`" class="form-label">{{ t('ASTROID_MANAGER_SELECT_YOUR_THUMBNAIL', 'Select your thumbnail') }}</label>
                                 <input class="form-control" type="file" @change="onFileChange" :id="props.field.input.id+`_saveLayout_thumbnail`">
                             </div>
                         </div>
@@ -650,7 +650,6 @@ async function saveSublayout() {
             <div class="toast-header">
                 <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
                 <strong class="me-auto">{{ toast_msg.header }}</strong>
-                <small>1 second ago</small>
                 <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
             </div>
             <div class="toast-body">

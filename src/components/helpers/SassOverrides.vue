@@ -53,10 +53,10 @@ const _showColorPicker = ref([]);
     <table v-if="list.length > 0" class="table table-bordered table-striped">
         <thead>
             <tr>
-                <th scope="col">Variable</th>
-                <th scope="col">Value</th>
-                <th scope="col" width="1%">Color</th>
-                <th scope="col" width="1%">Action</th>
+                <th scope="col">{{ t('ASTROID_MANAGER_VARIABLE', 'Variable') }}</th>
+                <th scope="col">{{ t('ASTROID_MANAGER_VALUE', 'Value') }}</th>
+                <th scope="col" width="1%">{{ t('ASTROID_MANAGER_COLOR', 'Color') }}</th>
+                <th scope="col" width="1%">{{ t('ASTROID_MANAGER_ACTION', 'Action') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -93,7 +93,7 @@ const _showColorPicker = ref([]);
             </tr>
         </tbody>
     </table>
-    <div class="text-center"><button class="btn btn-lg btn-as btn-as-primary" @click.prevent="addVariable">Add Variable</button></div>
+    <div class="text-center"><button class="btn btn-lg btn-as btn-as-primary" @click.prevent="addVariable">{{ t('ASTROID_MANAGER_ADD_VARIABLE', 'Add Variable') }}</button></div>
     <input
         :id="props.field.input.id"
         :name="props.field.input.name"
