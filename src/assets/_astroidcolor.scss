@@ -13,9 +13,19 @@
     .fa-solid, .fas {
         width: initial;
     }
+    .hu-color-picker {
+        margin-top: .5rem;
+    }
 }
 .astroid-color-picker {
     border-radius: 50%;
+    transition: box-shadow .15s ease-in-out;
+    &.fa-3x {
+        font-size: 2.25rem;
+    }
+    &:hover {
+        box-shadow: 0 0 0 3px rgba(var(--as-violet-rgb), .25);
+    }
     &.svg-inline--fa.fa-circle {
         background: var(--as-color-background);
         border-radius: 50%;
@@ -26,5 +36,97 @@
         cursor: pointer;
         background: var(--as-color-background);
         color: transparent;
+    }
+}
+
+// Color option: swatch and value, one per color mode
+.as-color-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.as-color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .625rem;
+    min-width: 9.5rem;
+    min-height: 2.375rem;
+    padding: .3125rem .75rem .3125rem .375rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    text-align: left;
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+    &:hover {
+        border-color: var(--as-violet);
+    }
+    &:focus-visible, &.active {
+        border-color: var(--as-violet);
+        outline: 0;
+        box-shadow: 0 0 0 .2rem rgba(var(--as-violet-rgb), .2);
+    }
+    .as-color-swatch {
+        flex-shrink: 0;
+        width: 1.625rem;
+        height: 1.625rem;
+        border-radius: 50%;
+        background: var(--as-color-background);
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+        > span {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .35);
+        }
+    }
+    .as-color-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.25;
+    }
+    .as-color-mode {
+        color: var(--bs-secondary-color);
+        font-size: .6875rem;
+        font-weight: 500;
+        i {
+            margin-right: .25rem;
+            font-size: .625rem;
+        }
+    }
+    .as-color-value {
+        font-size: .8125rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        &.is-empty {
+            color: var(--bs-secondary-color);
+        }
+    }
+}
+.as-color-copy {
+    display: inline-flex;
+    flex-direction: column;
+    button {
+        width: 1.5rem;
+        height: 1.125rem;
+        padding: 0;
+        border: 0;
+        border-radius: .25rem;
+        background: transparent;
+        color: var(--bs-secondary-color);
+        font-size: .625rem;
+        line-height: 1;
+        &:hover, &:focus-visible {
+            color: var(--as-violet);
+            background-color: var(--as-sidebar-link-bg);
+            outline: 0;
+        }
     }
 }

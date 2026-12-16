@@ -347,3 +347,42 @@ html#astroid-html > body {
     }
   }
 }
+
+// Form controls of the manager follow the Astroid accent instead of the Bootstrap blue
+.as-main, .astroid-modal {
+  .form-control:focus, .form-select:focus {
+    border-color: var(--as-violet);
+    box-shadow: 0 0 0 .2rem rgba(var(--as-violet-rgb), .2);
+  }
+  .form-check-input {
+    &:checked {
+      background-color: var(--as-violet-bg);
+      border-color: var(--as-violet-bg);
+    }
+    &:focus {
+      border-color: var(--as-violet);
+      box-shadow: 0 0 0 .2rem rgba(var(--as-violet-rgb), .2);
+    }
+  }
+  .form-range {
+    &::-webkit-slider-thumb {
+      background-color: var(--as-violet-bg);
+    }
+    &::-moz-range-thumb {
+      background-color: var(--as-violet-bg);
+    }
+    &:focus::-webkit-slider-thumb {
+      box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .2rem rgba(var(--as-violet-rgb), .3);
+    }
+    &:focus::-moz-range-thumb {
+      box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .2rem rgba(var(--as-violet-rgb), .3);
+    }
+  }
+  .as-value-unit {
+    .form-select {
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 4.25rem;
+    }
+  }
+}
