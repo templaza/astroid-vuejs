@@ -5,9 +5,10 @@
     top: 5rem;
     display: block !important;
     height: calc(100vh - 6rem);
-    padding-left: .25rem;
+    padding: .25rem 0 0 .25rem;
     margin-left: -.25rem;
-    overflow-y: auto
+    overflow-y: auto;
+    scrollbar-width: thin
   }
 }
 
@@ -22,7 +23,7 @@
   .as-layout {
     display: grid;
     grid-template-areas:"sidebar main";
-    grid-template-columns:1fr 5fr;
+    grid-template-columns:minmax(13.5rem, 15.5rem) minmax(0, 1fr);
     gap: 1.5rem
   }
 }
@@ -46,9 +47,126 @@
   }
 }
 
+// The manager is a page of its own: a soft background makes the option cards stand out
+html#astroid-html > body {
+  background-color: var(--as-page-bg);
+}
+
+// Title, help link, description and preset loader of a group
+.as-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: .875rem;
+  &:empty {
+    display: none;
+  }
+  .as-group-heading {
+    flex: 1 1 16rem;
+    min-width: 0;
+    &:empty {
+      display: none;
+    }
+  }
+  .as-group-title {
+    --bs-heading-color: var(--bs-emphasis-color);
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+  .as-group-help {
+    margin-left: .5rem;
+    color: var(--bs-secondary-color);
+    font-size: 1rem;
+    vertical-align: middle;
+    &:hover, &:focus-visible {
+      color: var(--as-violet);
+    }
+  }
+  .as-group-description {
+    margin: .25rem 0 0;
+    color: var(--bs-secondary-color);
+    font-size: .9375rem;
+  }
+  .as-group-preset {
+    flex: 0 1 auto;
+    .form-select {
+      width: auto;
+      max-width: 100%;
+      color: var(--bs-secondary-color);
+      &:focus {
+        border-color: var(--as-violet);
+        box-shadow: 0 0 0 .2rem rgba(var(--as-violet-rgb), .2);
+      }
+    }
+  }
+}
+
+// Groups of a page that are shown one at a time
+.as-page-tabs {
+  --bs-nav-pills-link-active-bg: var(--as-violet-bg);
+  --bs-nav-pills-link-active-color: #fff;
+  --bs-nav-link-color: var(--bs-body-color);
+  --bs-nav-link-hover-color: var(--as-violet);
+  --bs-nav-link-padding-y: .375rem;
+  --bs-nav-link-padding-x: .875rem;
+  gap: .25rem;
+  margin-bottom: 1.25rem;
+  padding: .25rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: calc(var(--bs-border-radius) + .25rem);
+  background-color: var(--bs-body-bg);
+  width: fit-content;
+  max-width: 100%;
+  font-size: .875rem;
+  font-weight: 500;
+  .nav-link:focus-visible {
+    outline: 2px solid var(--as-violet);
+    outline-offset: 1px;
+    box-shadow: none;
+  }
+}
+
+.as-field {
+  > .row > div:first-child > .form-label {
+    margin-bottom: .25rem;
+    font-weight: 500;
+  }
+  > .row > div:first-child > .form-text {
+    margin: 0;
+    font-size: .8125rem;
+    line-height: 1.5;
+  }
+}
+
+// A setting opened from the search is flashed once
+.as-field-highlight {
+  animation: as-field-highlight 1.8s ease-out 1;
+  border-radius: var(--bs-border-radius);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    outline: 2px solid var(--as-violet);
+    outline-offset: .5rem;
+  }
+}
+@keyframes as-field-highlight {
+  0%, 35% {
+    background-color: var(--as-violet-bg-subtle);
+    box-shadow: 0 0 0 .75rem var(--as-violet-bg-subtle);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 .75rem transparent;
+  }
+}
+
 .as-group-content {
   --as-example-padding: 1rem;
   position: relative;
+  background-color: var(--bs-body-bg);
   padding: var(--as-example-padding);
   margin: 0 -1.5rem 1rem;
   border: solid var(--bs-border-color);
@@ -93,7 +211,7 @@
 .as-content {
   grid-area: content;
   min-width: 1px;
-  margin-bottom: 2rem;
+  margin-bottom: 2.5rem;
   >h2 {
     --bs-heading-color: var(--bs-emphasis-color);
     margin-top: 3rem;

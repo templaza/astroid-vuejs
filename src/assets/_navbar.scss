@@ -1,74 +1,183 @@
 .as-navbar {
-  padding: .75rem 0;
+  --bs-navbar-padding-y: .625rem;
   background-color: var(--bs-body-bg);
   border-bottom: 1px solid var(--bs-border-color);
-  &::after {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    display: block;
-    content: "";
+  > .container-xxl {
+    gap: .75rem;
   }
-  @media (max-width: 991.98px) {
-    .as-navbar-toggle {
-      width: 4.25rem
-    }
-  }
-  .navbar-toggler {
+  .as-navbar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
     padding: 0;
-    margin-right: -.5rem;
     border: 0;
-    &:first-child {
-      margin-left: -.5rem;
-    }
-    .bi {
-      width: 1.5rem;
-      height: 1.5rem;
+    border-radius: var(--bs-border-radius);
+    color: var(--bs-body-color);
+    font-size: 1.125rem;
+    &:hover {
+      background-color: var(--as-sidebar-link-bg);
     }
     &:focus {
       box-shadow: none;
     }
-    &.active {
-      font-weight: 600;
-      color: #fff;
+    &:focus-visible {
+      outline: 2px solid var(--as-violet);
+      outline-offset: 2px;
     }
-    padding-right: .25rem;
-    padding-left: .25rem;
+    &:first-child {
+      margin-left: -.5rem;
+    }
+    &:last-of-type {
+      margin-right: -.5rem;
+    }
+    @media (min-width: 992px) {
+      display: none;
+    }
   }
   .navbar-brand {
-    transition: transform 0.2s ease-in-out;
-    &:hover {
-      transform: rotate(-5deg) scale(1.1);
+    gap: .5rem;
+    flex-shrink: 0;
+    @media (min-width: 992px) {
+      margin-right: .5rem !important;
     }
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
+    font-size: 1.125rem;
+    font-weight: 600;
+    .fa-layers {
+      font-size: 2em;
+      flex-shrink: 0;
     }
   }
-  .nav-link {
-    padding-right: .25rem;
-    padding-left: .25rem;
-  }
-  .cta-button {
-    .navbar-nav {
-      margin-left: -.25rem;
-      margin-right: -.25rem;
+  .as-version {
+    display: none;
+    padding: .125rem .5rem;
+    border-radius: 50rem;
+    background-color: var(--as-violet-bg-subtle);
+    color: var(--as-violet-text-emphasis);
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    @media (min-width: 576px) {
+      display: inline-block;
     }
-    .nav-item {
-      padding-left: .25rem;
-      padding-right: .25rem;
-      @media (max-width: 991.98px) {
-        padding-top: .25rem;
-        padding-bottom: .25rem;
+  }
+  .btn-as {
+    --bs-btn-padding-x: .875rem;
+    white-space: nowrap;
+  }
+  .as-btn-save {
+    position: relative;
+  }
+  .as-dirty-dot {
+    position: absolute;
+    top: -.25rem;
+    right: -.25rem;
+    width: .75rem;
+    height: .75rem;
+    border: 2px solid var(--bs-body-bg);
+    border-radius: 50%;
+    background-color: var(--as-warning-dot);
+  }
+  .as-btn-label {
+    margin-left: .375rem;
+  }
+  .as-navbar-actions {
+    gap: 0;
+  }
+  .as-navbar-links .nav-link {
+    padding: .5rem 0;
+  }
+  .as-go-pro {
+    color: var(--bs-danger-text-emphasis);
+    font-weight: 500;
+    white-space: nowrap;
+    &:hover, &:focus {
+      color: var(--bs-danger);
+    }
+  }
+  .as-dirty-badge {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: .375rem;
+    padding: .125rem .625rem;
+    border-radius: 50rem;
+    background-color: var(--as-warning-bg-subtle);
+    color: var(--as-warning);
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    &::before {
+      content: "";
+      width: .4375rem;
+      height: .4375rem;
+      border-radius: 50%;
+      background-color: var(--as-warning-dot);
+    }
+  }
+  @media (max-width: 991.98px) {
+    .as-navbar-actions .nav-item {
+      padding: .25rem;
+    }
+    .as-navbar-actions {
+      margin: 0 -.25rem;
+    }
+  }
+  @media (min-width: 992px) {
+    .as-navbar-body {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      min-width: 0;
+    }
+    .as-navbar-actions {
+      gap: .5rem;
+      flex-shrink: 0;
+    }
+    .as-navbar-title {
+      flex: 1 1 0;
+      align-items: center;
+      justify-content: center;
+      gap: .625rem;
+      min-width: 0;
+      padding: 0 .5rem;
+      color: var(--bs-secondary-color);
+      font-size: .875rem;
+    }
+    .as-navbar-links {
+      flex-shrink: 0;
+      align-items: center;
+      gap: .125rem;
+      .nav-link {
+        display: inline-flex;
+        align-items: center;
+        min-width: 2.25rem;
+        min-height: 2.25rem;
+        justify-content: center;
+        padding: 0 .5rem;
+        border-radius: var(--bs-border-radius);
+        &:hover {
+          background-color: var(--as-sidebar-link-bg);
+        }
       }
     }
   }
-  .nav-link.active {
-    font-weight: 600;
-    color: #fff;
-  }
-  .navbar-nav-svg {
-    display: inline-block;
-    vertical-align: -.125rem;
+  // Between lg and xl there is no room for the labels of the secondary actions
+  @media (min-width: 992px) and (max-width: 1199.98px) {
+    .as-navbar-actions .btn-as-light {
+      --bs-btn-padding-x: .75rem;
+      .as-btn-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+    }
   }
   .offcanvas-lg {
     border-left: 0;
