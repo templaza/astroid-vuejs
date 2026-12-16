@@ -418,6 +418,9 @@ function restore(index) {
     const before = selectedNode.value ? selectedNode.value.id : null;
     historyAt.value = index;
     layout.value = JSON.parse(history.value[index]);
+    if (notice.value && notice.value.type === 'info') {
+        notice.value = null;
+    }
     // Stay on the selected part when it is still at its place, else go back to the list.
     const node = selected.value !== '' ? nodeAt(selected.value) : null;
     if (selected.value !== '' && (!node || node.id !== before)) {
@@ -483,6 +486,9 @@ function onKey(event) {
 // After a change of the structure: one step of the history, the part to go on with, the preview.
 function restructured(path, show) {
     record();
+    if (notice.value && notice.value.type === 'info') {
+        notice.value = null;
+    }
     if (side.value && selected.value === '') {
         treeScroll = side.value.scrollTop;
     }
@@ -546,6 +552,9 @@ function act(name, path) {
         restructured('');
     }
 }
+function join(parent, index) {
+    return parent === '' ? String(index) : parent + '/' + index;
+}
 // A button on the selected part in the page. The part stays selected where that makes sense.
 function pageAction(name, path) {
     if (state.value !== 'ready' || busy.value || !nodeAt(path)) {
@@ -553,7 +562,15 @@ function pageAction(name, path) {
     }
     settle();
     if (name === 'up' || name === 'down') {
-        const moved = ops.shift(layout.value, path, name === 'up' ? -1 : 1);
+        // Pass the neighbours this page does not show, so that a press moves the part in the page.
+        const step = name === 'up' ? -1 : 1;
+        const parent = ops.parentOf(path);
+        const at = ops.indexOf(path);
+        let by = step;
+        while (nodeAt(join(parent, at + by)) && !onPage.value[join(parent, at + by)] && nodeAt(join(parent, at + by + step))) {
+            by += step;
+        }
+        const moved = ops.shift(layout.value, path, by);
         if (moved !== null) {
             restructured(moved, moved);
         }
