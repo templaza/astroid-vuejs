@@ -247,7 +247,7 @@ function plainText(value) {
     if (typeof value !== 'string' || value.indexOf('<') === -1) {
         return typeof value === 'string' ? value : '';
     }
-    const doc = new DOMParser().parseFromString(value, 'text/html');
+    const doc = new DOMParser().parseFromString(value.replace(/<(br|\/p|\/div|\/h[1-6]|\/li)\b[^>]*>/gi, ' $&'), 'text/html');
     return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
 }
 
