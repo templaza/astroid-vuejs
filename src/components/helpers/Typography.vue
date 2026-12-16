@@ -338,19 +338,19 @@ function toggleCollapse() {
                                 'col-4 text-center' : (props.colorMode === 1),
                                 'col-12': (props.colorMode === 0)
                             }">
-                                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-light`" :style="{'color': _color.light}" @click="showColorPicker('light')"></i>
+                                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-light`" :style="{'color': _color.light}" @click="showColorPicker('light')" role="button" tabindex="0" :aria-label="t('ASTROID_MANAGER_COLOR', 'Color') + ': ' + t('ASTROID_MANAGER_LIGHT', 'Light')" :title="t('ASTROID_MANAGER_COLOR', 'Color') + ': ' + t('ASTROID_MANAGER_LIGHT', 'Light')" @keydown.enter.prevent="showColorPicker('light')" @keydown.space.prevent="showColorPicker('light')"></i>
                                 <div v-if="props.colorMode === 1">{{ t('ASTROID_MANAGER_LIGHT', 'Light') }}</div>
                             </div>
                             <div v-if="props.colorMode === 1" class="col text-center py-3">
                                 <div class="btn-group" role="group" :aria-label="t('ASTROID_MANAGER_COPY_COLOR', 'Copy Color')">
-                                    <button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('dark')"><i class="fa-solid fa-caret-left"></i></button><button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('light')"><i class="fa-solid fa-caret-right"></i></button>
+                                    <button type="button" class="btn btn-link p-1 link-body-emphasis m-0" :title="t('ASTROID_MANAGER_COPY_THE_DARK_COLOR_TO_LIGHT', 'Copy the dark color to light')" :aria-label="t('ASTROID_MANAGER_COPY_THE_DARK_COLOR_TO_LIGHT', 'Copy the dark color to light')" @click.prevent="copyColor('dark')"><i class="fa-solid fa-caret-left" aria-hidden="true"></i></button><button type="button" class="btn btn-link p-1 link-body-emphasis m-0" :title="t('ASTROID_MANAGER_COPY_THE_LIGHT_COLOR_TO_DARK', 'Copy the light color to dark')" :aria-label="t('ASTROID_MANAGER_COPY_THE_LIGHT_COLOR_TO_DARK', 'Copy the light color to dark')" @click.prevent="copyColor('light')"><i class="fa-solid fa-caret-right" aria-hidden="true"></i></button>
                                 </div>
                             </div>
                             <div v-if="props.colorMode === 1 || props.colorMode === 2" :class="{
                                 'col-4 text-center' : (props.colorMode === 1),
                                 'col-12': (props.colorMode === 2)
                             }">
-                                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-dark`" :style="{'color': _color.dark}" @click="showColorPicker('dark')"></i>
+                                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-dark`" :style="{'color': _color.dark}" @click="showColorPicker('dark')" role="button" tabindex="0" :aria-label="t('ASTROID_MANAGER_COLOR', 'Color') + ': ' + t('ASTROID_MANAGER_DARK', 'Dark')" :title="t('ASTROID_MANAGER_COLOR', 'Color') + ': ' + t('ASTROID_MANAGER_DARK', 'Dark')" @keydown.enter.prevent="showColorPicker('dark')" @keydown.space.prevent="showColorPicker('dark')"></i>
                                 <div v-if="props.colorMode === 1">{{ t('ASTROID_MANAGER_DARK', 'Dark') }}</div>
                             </div>
                         </div>

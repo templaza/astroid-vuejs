@@ -83,7 +83,7 @@ function toggleColorPicker(colorMode) {
 // Opaque colors are shown as hex, anything else as it is stored
 function formatColor(color) {
     if (typeof color !== 'string' || color.trim() === '') {
-        return 'Not set';
+        return t('ASTROID_MANAGER_NOT_SET', 'Not set');
     }
     const match = color.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)$/i);
     if (match) {
@@ -96,8 +96,8 @@ function formatColor(color) {
 
 function chipTitle(colorMode) {
     const label = typeof props.field.label === 'string' ? props.field.label.replace(/<[^>]*>/g, '').trim() : '';
-    const mode = props.colorMode === 1 ? (colorMode === 'dark' ? ' (dark)' : ' (light)') : '';
-    return (label !== '' ? label : 'Color') + mode + ': ' + formatColor(_color[colorMode]);
+    const mode = props.colorMode === 1 ? ' (' + (colorMode === 'dark' ? t('ASTROID_MANAGER_DARK', 'Dark') : t('ASTROID_MANAGER_LIGHT', 'Light')) + ')' : '';
+    return (label !== '' ? label : t('ASTROID_MANAGER_COLOR', 'Color')) + mode + ': ' + formatColor(_color[colorMode]);
 }
 
 function updateColor(color) {

@@ -226,8 +226,8 @@ watch(selectedCategory, (newText) => {
                         <div class="input-group mb-3">
                             <label class="input-group-text" :for="element_id+`_operator_`+index">{{ language.ASTROID_CONDITION_LABEL }} #{{index}}</label>
                             <select :id="element_id+`_operator_`+index" v-model="element.operator" class="form-select" :disabled="index === 0">
-                                <option value="AND">AND</option>
-                                <option value="OR">OR</option>
+                                <option value="AND">{{ t('ASTROID_MANAGER_AND', 'AND') }}</option>
+                                <option value="OR">{{ t('ASTROID_MANAGER_OR', 'OR') }}</option>
                             </select>
                             <span class="input-group-text">
                                 <i class="item-move fa-solid fa-up-down me-3"></i>

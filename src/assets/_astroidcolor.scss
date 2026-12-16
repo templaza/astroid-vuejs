@@ -26,6 +26,10 @@
     &:hover {
         box-shadow: 0 0 0 3px rgba(var(--as-violet-rgb), .25);
     }
+    &:focus-visible {
+        outline: 2px solid var(--as-violet);
+        outline-offset: 2px;
+    }
     &.svg-inline--fa.fa-circle {
         background: var(--as-color-background);
         border-radius: 50%;

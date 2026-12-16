@@ -1,4 +1,6 @@
 <script setup>
+import { useT } from "../../services/language.js";
+const t = useT();
 import {onMounted, onUpdated, ref} from "vue";
 
 const emit = defineEmits(['update:modelValue', 'update:statusField']);
@@ -30,8 +32,8 @@ function fieldChanged(event) {
 </script>
 <template>
     <div class="input-group input-group-sm">
-        <span class="input-group-text"><i :class="icons[modelValue]"></i></span>
-        <select @change="event => fieldChanged(event)" v-model="selected" class="form-select">
+        <span class="input-group-text"><i :class="icons[modelValue]" aria-hidden="true"></i></span>
+        <select @change="event => fieldChanged(event)" v-model="selected" class="form-select" :aria-label="t('ASTROID_MANAGER_DEVICE', 'Device')" :title="t('ASTROID_MANAGER_DEVICE', 'Device')">
             <option v-for="(text, value) in options" :value="value">{{ text }}</option>
         </select>
     </div>

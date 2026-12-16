@@ -1,4 +1,6 @@
 <script setup>
+import { useT } from "../../services/language.js";
+const t = useT();
 import {inject, onBeforeMount, onMounted, ref} from 'vue';
 import ResponsiveToggle from "./ResponsiveToggle.vue";
 const emit = defineEmits(['update:modelValue']);
@@ -193,12 +195,12 @@ function updateUnit() {
             <div v-for="device in devices" v-show="currentDevice===device" class="input-group input-group-sm">
                 <div class="input-group-text">
                     <input type="checkbox"  class="btn-check" v-model="data[device].lock" @change="updateLock(device)" :id="props.field.input.id+`-lock-`+device" autocomplete="off">
-                    <label class="spacing-lock" :for="props.field.input.id+`-lock-`+device"><i class="fas" :class="{ 
+                    <label class="spacing-lock" :for="props.field.input.id+`-lock-`+device" :title="t('ASTROID_MANAGER_LINK_VALUES', 'Use the same value for all sides')"><i class="fas" aria-hidden="true" :class="{ 
                         'fa-unlock ': data[device].lock === false,
                         'fa-lock' : data[device].lock === true
-                    }"></i></label>
+                    }"></i><span class="visually-hidden">{{ t('ASTROID_MANAGER_LINK_VALUES', 'Use the same value for all sides') }}</span></label>
                 </div>
-                <select class="form-select" v-model="data[device].unit" :id="props.field.input.id+`-unit-`+device" @change="updateUnit">
+                <select class="form-select" v-model="data[device].unit" :id="props.field.input.id+`-unit-`+device" :aria-label="t('ASTROID_MANAGER_UNIT', 'Unit')" :title="t('ASTROID_MANAGER_UNIT', 'Unit')" @change="updateUnit">
                     <option v-for="unit in unitOptions">{{ unit }}</option>
                 </select>
             </div>
@@ -209,7 +211,7 @@ function updateUnit() {
     </div>
     <div v-for="device in devices" class="mt-2" v-show="currentDevice===device">
         <div class="input-group">
-            <input v-for="position in positions" v-model="data[device][position]" @input="updateData(device, position)" type="text" class="form-control" :aria-label="position" :placeholder="placeholder[device][position]">
+            <input v-for="position in positions" v-model="data[device][position]" @input="updateData(device, position)" type="text" class="form-control" :aria-label="alias[position] || position" :placeholder="placeholder[device][position]">
         </div>
         <div class="row">
             <div v-for="position in positions" class="col text-center form-text">{{ alias[position] }}</div>
