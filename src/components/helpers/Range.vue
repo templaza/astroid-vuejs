@@ -3,6 +3,11 @@ import ResponsiveToggle from "./ResponsiveToggle.vue";
 import {onBeforeMount, onMounted, onUpdated, ref, watch, computed, inject} from 'vue';
 import { useT } from "../../services/language.js";
 const t = useT();
+// The slider repeats the number field, so it carries the same name for screen readers
+const sliderLabel = computed(() => {
+    const label = typeof props.field.label === 'string' ? props.field.label.replace(/<[^>]*>/g, '').trim() : '';
+    return label !== '' ? label : t('ASTROID_MANAGER_RANGE_NUMBER', 'Range Number');
+});
 
 const emit = defineEmits(['update:modelValue', 'update:Preset']);
 const props = defineProps(['modelValue', 'field', 'presetUpdated']);
@@ -158,7 +163,7 @@ watch(data_text, (newText) => {
         <div v-if="props.field.input.responsive" class="col-auto d-flex align-items-center"><i class="fa-solid fa-ellipsis-vertical fa-sm opacity-50"></i></div>
         <div v-if="props.field.input.responsive" class="col-auto"><ResponsiveToggle v-model="active" :fieldChanged="fieldChanged" @update:statusField="status => (fieldChanged = status)" /></div>
     </div>
-    <input type="range" class="form-range" v-model="data[active]" :min="props.field.input.min" :max="props.field.input.max" :step="props.field.input.step" :id="props.field.input.id+'_'+active">
+    <input type="range" class="form-range" v-model="data[active]" :min="props.field.input.min" :max="props.field.input.max" :step="props.field.input.step" :id="props.field.input.id+'_'+active" :aria-label="sliderLabel">
     <input
         :name="props.field.input.name"
         :value="modelValue"

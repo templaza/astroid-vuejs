@@ -65,7 +65,7 @@ const _showColorPicker = ref([]);
                 <td>
                     <input v-if="item.color===false" type="text" class="form-control mw-100" v-model="item.value">
                     <div v-else class="astroid-color">
-                        <i class="fas fa-circle fa-3x border astroid-color-picker" :id="props.field.input.id+`-colorcircle-`+index" :style="{'color': item.value}" @click="_showColorPicker[index] = true"></i>
+                        <i class="fas fa-circle fa-3x border astroid-color-picker" :id="props.field.input.id+`-colorcircle-`+index" :style="{'color': item.value}" @click="_showColorPicker[index] = true" role="button" tabindex="0" :aria-label="t('ASTROID_MANAGER_COLOR', 'Color')" :title="t('ASTROID_MANAGER_COLOR', 'Color')" @keydown.enter.prevent="_showColorPicker[index] = true" @keydown.space.prevent="_showColorPicker[index] = true"></i>
                         <div v-if="_showColorPicker[index]" class="row">
                             <div class="col-auto">
                                 <div class="position-relative">

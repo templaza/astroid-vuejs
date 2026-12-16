@@ -190,6 +190,6 @@ function updatePlaceholder() {
                 <option v-for="(unit, key) in unitOptions" :key="unit" :value="unit">{{ unit }}</option>
             </select>
         </div>
-        <input type="range" class="form-range" min="0" :step="rangeConfig[device]['step']" :max="rangeConfig[device]['max']" v-model="props.modelValue[props.fieldname][device]" :id="props.field.input.id+`_`+props.fieldname+`_range_`+device">
+        <input type="range" class="form-range" min="0" :step="rangeConfig[device]['step']" :max="rangeConfig[device]['max']" v-model="props.modelValue[props.fieldname][device]" :id="props.field.input.id+`_`+props.fieldname+`_range_`+device" :aria-label="props.field.input.lang[props.fieldname]">
     </div>
 </template>

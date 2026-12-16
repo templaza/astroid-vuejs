@@ -126,7 +126,7 @@ function showColorPicker(id) {
                                         <div class="form-label">{{ props.field.input.lang.astroid_color }}</div>
                                     </div>
                                     <div class="col-sm-8 astroid-color">
-                                        <i :id="props.field.input.id+`-colorcircle-`+element.id" class="fas fa-circle fa-3x border astroid-color-picker" :style="{'color': element.color}" @click="showColorPicker(element.id)"></i>
+                                        <i :id="props.field.input.id+`-colorcircle-`+element.id" class="fas fa-circle fa-3x border astroid-color-picker" :style="{'color': element.color}" @click="showColorPicker(element.id)" role="button" tabindex="0" :aria-label="t('ASTROID_MANAGER_COLOR', 'Color')" :title="t('ASTROID_MANAGER_COLOR', 'Color')" @keydown.enter.prevent="showColorPicker(element.id)" @keydown.space.prevent="showColorPicker(element.id)"></i>
                                         <div v-if="_showColorPicker[element.id]" class="row">
                                             <div class="col-auto">
                                                 <div class="position-relative">

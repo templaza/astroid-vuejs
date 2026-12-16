@@ -1,8 +1,9 @@
 <script setup>
-import {computed, onBeforeMount, onMounted, onUnmounted, ref} from 'vue';
+import {computed, inject, onBeforeMount, onMounted, onUnmounted, ref} from 'vue';
 import { ColorPicker } from 'vue-color-kit'
 import { useT } from "../../services/language.js";
 const t = useT();
+const theme = inject('theme', 'light');
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
 const _showColorPicker = ref(false);
@@ -73,21 +74,21 @@ const getGradientStyle = computed(() => {
     <div class="color-picker mb-3">
         <div class="astroid-color row" style="max-width: 210px;">
             <div class="col-4 text-center">
-                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-start`" :style="{'color': gradient.start}" @click="showColorPicker('start')"></i>
+                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-start`" :style="{'color': gradient.start}" @click="showColorPicker('start')" role="button" tabindex="0" :aria-label="t('ASTROID_MANAGER_START_COLOR', 'Start color')" :title="t('ASTROID_MANAGER_START_COLOR', 'Start color')" @keydown.enter.prevent="showColorPicker('start')" @keydown.space.prevent="showColorPicker('start')"></i>
             </div>
             <div class="col text-center py-3">
-                <i class="fa-solid fa-arrow-right"></i>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </div>
             <div class="col-4 text-center">
-                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-stop`" :style="{'color': gradient.stop}" @click="showColorPicker('stop')"></i>
+                <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-stop`" :style="{'color': gradient.stop}" @click="showColorPicker('stop')" role="button" tabindex="0" :aria-label="t('ASTROID_MANAGER_STOP_COLOR', 'Stop color')" :title="t('ASTROID_MANAGER_STOP_COLOR', 'Stop color')" @keydown.enter.prevent="showColorPicker('stop')" @keydown.space.prevent="showColorPicker('stop')"></i>
             </div>
         </div>
         <div v-if="_showColorPicker" class="row">
             <div class="col-auto">
                 <div class="position-relative">
-                    <a href="#" @click.prevent="_showColorPicker = false" class="link-body-emphasis position-absolute top-0 start-100 translate-middle"><i class="fa-solid fa-circle-xmark fa-xl"></i></a>
+                    <a href="#" @click.prevent="_showColorPicker = false" class="link-body-emphasis position-absolute top-0 start-100 translate-middle" :title="t('ASTROID_MANAGER_CLOSE', 'Close')" :aria-label="t('ASTROID_MANAGER_CLOSE', 'Close')"><i class="fa-solid fa-circle-xmark fa-xl" aria-hidden="true"></i></a>
                     <ColorPicker
-                        theme="light"
+                        :theme="theme"
                         :color="_currentColor"
                         :sucker-hide="true"
                         :sucker-canvas="null"
@@ -102,11 +103,11 @@ const getGradientStyle = computed(() => {
     <div class="gradient-start-stop-position mb-3">
         <div class="row row-cols-2">
             <div>
-                <label :for="props.field.input.id+`-gradient-start-pos`" class="form-label form-text">Start Color Position: {{ gradient.start_pos }}%</label>
+                <label :for="props.field.input.id+`-gradient-start-pos`" class="form-label form-text">{{ t('ASTROID_MANAGER_START_COLOR_POSITION', 'Start Color Position') }}: {{ gradient.start_pos }}%</label>
                 <input type="range" v-model="gradient.start_pos" :id="props.field.input.id+`-gradient-start-pos`" class="form-range" min="0" max="100">
             </div>
             <div>
-                <label :for="props.field.input.id+`-gradient-stop-pos`" class="form-label form-text">Stop Color Position: {{ gradient.stop_pos }}%</label>
+                <label :for="props.field.input.id+`-gradient-stop-pos`" class="form-label form-text">{{ t('ASTROID_MANAGER_STOP_COLOR_POSITION', 'Stop Color Position') }}: {{ gradient.stop_pos }}%</label>
                 <input type="range" v-model="gradient.stop_pos" :id="props.field.input.id+`-gradient-stop-pos`" class="form-range" min="0" max="100">
             </div>
         </div>
@@ -122,7 +123,7 @@ const getGradientStyle = computed(() => {
             </div>
             <div>
                 <div class="gradient-angle" v-if="gradient.type === `linear`">
-                    <label :for="props.field.input.id+`-gradient-angle`" class="form-label form-text">Gradient Angle: {{ gradient.angle }}</label>
+                    <label :for="props.field.input.id+`-gradient-angle`" class="form-label form-text">{{ t('ASTROID_MANAGER_GRADIENT_ANGLE', 'Gradient Angle') }}: {{ gradient.angle }}°</label>
                     <input type="range" v-model="gradient.angle" :id="props.field.input.id+`-gradient-angle`" class="form-range" min="0" max="360">
                 </div>
                 <div class="gradient-position" v-else-if="gradient.type === `radial`">

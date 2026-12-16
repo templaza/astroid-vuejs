@@ -147,7 +147,7 @@ let dataElement = typeof response.data.data === 'string' ? JSON.parse(response.d
                         <div class="widget-name">
                             <div class="title"><ElementIcon class="text-body-tertiary me-2" :icon="data.constant.form_template[widget.type].info.icon" />{{ widget.params.find((param) => param.name === 'title').value }}</div>
                             <div class="text-body-tertiary form-text">{{ widget.type }}</div>
-                            <div class="text-body-tertiary form-text">Source Data: {{ widget.source === 'article_data' ? 'In Article' : 'Template - Article Layout' }}<a v-if="widget.source === 'article_data'" @click.prevent="resetElement(widget)" href="#" class="link-body-emphasis ms-2">{{ t('ASTROID_MANAGER_RESET_DATA', 'Reset Data') }}</a></div>
+                            <div class="text-body-tertiary form-text">{{ t('ASTROID_MANAGER_SOURCE_DATA', 'Source Data') }}: {{ widget.source === 'article_data' ? t('ASTROID_MANAGER_IN_ARTICLE', 'In Article') : t('ASTROID_MANAGER_TEMPLATE_ARTICLE_LAYOUT', 'Template - Article Layout') }}<a v-if="widget.source === 'article_data'" @click.prevent="resetElement(widget)" href="#" class="link-body-emphasis ms-2">{{ t('ASTROID_MANAGER_RESET_DATA', 'Reset Data') }}</a></div>
                         </div>
                         <div class="widget-toolbar">
                             <ul v-if="!save_disabled" class="nav flex-column justify-content-end text-end">
