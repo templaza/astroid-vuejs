@@ -1,0 +1,168 @@
+// The front-end builder of com_astroid: a bar on top, the settings on the left, the page on the right.
+.as-builder {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+
+    .as-builder-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    }
+    .as-builder-title {
+        flex: 0 1 auto;
+        min-width: 0;
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .as-builder-status {
+        flex: 1 1 auto;
+        font-size: 0.875rem;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+    .as-builder-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    // Save when there is nothing to save: the same button, faded.
+    .btn-as-primary {
+        --bs-btn-disabled-color: var(--bs-white);
+        --bs-btn-disabled-bg: var(--as-violet-bg);
+        --bs-btn-disabled-border-color: var(--as-violet-bg);
+    }
+    .btn-as-light {
+        --bs-btn-disabled-color: var(--bs-gray-600);
+        --bs-btn-disabled-border-color: var(--bs-border-color);
+    }
+    .as-builder-notice {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+    }
+    .as-builder-body {
+        flex: 1 1 auto;
+        display: flex;
+        min-height: 0;
+    }
+    .as-builder-side {
+        flex: 0 0 24rem;
+        max-width: 45vw;
+        overflow-y: auto;
+        border-inline-end: 1px solid var(--bs-border-color, #dee2e6);
+    }
+    .as-builder-canvas {
+        flex: 1 1 auto;
+        min-width: 0;
+        background: var(--bs-tertiary-bg, #f8f9fa);
+
+        iframe {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            background: #fff;
+        }
+    }
+    &.as-builder-interact .as-builder-canvas {
+        outline: 2px solid var(--bs-primary, #0d6efd);
+        outline-offset: -2px;
+    }
+
+    .as-builder-side-title {
+        margin: 0;
+        padding: 0.75rem 0.75rem 0.25rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .as-builder-tree-item {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.3rem 0.75rem;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 0.875rem;
+        text-align: start;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--bs-tertiary-bg, #f8f9fa);
+        }
+        &.active {
+            background: var(--bs-primary-bg-subtle, #cfe2ff);
+        }
+        &.as-builder-tree-section {
+            font-weight: 600;
+        }
+        &.is-hidden .as-builder-tree-kind,
+        &.is-hidden .as-builder-tree-name {
+            opacity: 0.6;
+        }
+    }
+    .as-builder-tree-name {
+        min-width: 0;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+    .as-builder-tree-note {
+        margin-inline-start: auto;
+        font-size: 0.75rem;
+        color: var(--bs-secondary-color, #6c757d);
+        white-space: nowrap;
+    }
+
+    // The panel reuses the classes of the settings dialog, but it is not a dialog: no backdrop.
+    .as-builder-panel {
+        min-height: 100%;
+        background: transparent;
+
+        .astroid-modal-tabs.nav-tabs {
+            --bs-nav-link-padding-x: 0.75rem;
+            --bs-nav-link-padding-y: 0.5rem;
+            padding-inline: 0.5rem;
+            font-size: 0.875rem;
+        }
+    }
+    .as-builder-panel-head {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.625rem 0.75rem 0.25rem;
+        background-color: var(--as-violet-bg);
+        color: #fff;
+
+        .as-builder-back {
+            padding: 0.125rem 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: var(--bs-border-radius-sm, 0.25rem);
+            background: transparent;
+            color: inherit;
+            font-size: 0.8125rem;
+            white-space: nowrap;
+
+            &:hover,
+            &:focus-visible {
+                background: rgba(255, 255, 255, 0.15);
+            }
+        }
+        .astroid-modal-heading {
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            font-size: 0.9375rem;
+        }
+    }
+    .as-builder-panel-body {
+        padding: 1rem 0.75rem 3rem;
+    }
+}
