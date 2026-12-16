@@ -91,6 +91,7 @@ const historyAt = ref(-1);
 let previewUrl = '';
 let renewTimer = null;
 let treeScroll = 0;
+let reveal = '';
 let historyTimer = null;
 let baseline = null;               // the saved layout as text, or null when the draft was resumed
 let aliveTimer = null;
@@ -234,6 +235,10 @@ function onMessage(event) {
         data.elements.filter(own).forEach(element => { paths[element.path] = true; });
         onPage.value = paths;
         tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: false });
+        if (reveal !== '' && paths[reveal]) {
+            tell({ type: 'show', path: reveal, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
+        }
+        reveal = '';
     } else if (data.type === 'shortcut') {
         if (data.name === 'undo') {
             undo();
@@ -398,6 +403,11 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(naviga
 const undoHint = (t.undo || 'Undo') + ' (' + (isMac ? '\u2318Z' : 'Ctrl+Z') + ')';
 const redoHint = (t.redo || 'Redo') + ' (' + (isMac ? '\u21e7\u2318Z' : 'Ctrl+Y') + ')';
 function onKey(event) {
+    if (event.key === 'Escape' && asking.value) {
+        event.preventDefault();
+        answer(null);
+        return;
+    }
     if (!(event.ctrlKey || event.metaKey) || event.altKey) {
         return;
     }
@@ -426,19 +436,29 @@ function onKey(event) {
 // ---- the structure --------------------------------------------------------------------------
 
 // After a change of the structure: one step of the history, the part to go on with, the preview.
-function restructured(path) {
+function restructured(path, show) {
     record();
     selected.value = path && nodeAt(path) ? path : '';
     panelKey.value++;
     scheduleDraft();
+    // A new part may be outside the view: bring it in, in the list now and in the page once the
+    // page has it.
+    reveal = show || selected.value;
+    if (show && selected.value === '') {
+        nextTick(() => {
+            const line = side.value ? side.value.querySelector('.as-builder-tree-row[data-path="' + show + '"]') : null;
+            if (line) {
+                line.scrollIntoView({ block: 'nearest' });
+            }
+        });
+    }
     if (selected.value !== '') {
         nextTick(() => { if (side.value) side.value.scrollTop = 0; });
     }
 }
-function device() {
-    const devices = layout.value && Array.isArray(layout.value.devices) ? layout.value.devices : [];
-    return devices.length && devices[0].code ? devices[0].code : 'lg';
-}
+// A grid is chosen for the wide screens, like the grid of a new row; smaller screens keep their
+// own widths.
+const GRID_DEVICES = ['xxl', 'xl', 'lg'];
 const singleUse = computed(() => ops.singleUse(layout.value, config.constant.form_template));
 function canDuplicate(path, node) {
     // An element that may be used once only cannot be copied.
@@ -465,17 +485,16 @@ function act(name, path) {
         // The list was reordered by dragging and holds the new order already.
         restructured('');
     } else if (name === 'addSection') {
-        asking.value = { what: 'grid', then: grid => { ops.insertAt(layout.value, '', path === '' ? undefined : ops.indexOf(path) + 1, ops.newSection(grid, t.newSection)); restructured(''); } };
+        asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, '', path === '' ? undefined : ops.indexOf(path) + 1, ops.newSection(grid, t.newSection)); restructured('', added); } };
     } else if (name === 'addRow' && node) {
-        asking.value = { what: 'grid', then: grid => { ops.insertAt(layout.value, path, undefined, ops.newRow(grid)); restructured(''); } };
+        asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, path, undefined, ops.newRow(grid)); restructured('', added); } };
     } else if (name === 'grid' && node) {
-        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, device())) restructured(''); } };
+        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, GRID_DEVICES)) restructured(''); } };
     } else if (name === 'addElement' && node) {
         // A new element opens its settings, as it does in the Layout Builder (a sub layout has none).
-        asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added); } };
+        asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
     } else if (name === 'duplicate' && node && canDuplicate(path, node)) {
-        ops.duplicateAt(layout.value, path);
-        restructured('');
+        restructured('', ops.duplicateAt(layout.value, path));
     } else if (name === 'remove' && node) {
         ops.removeAt(layout.value, path);
         restructured('');

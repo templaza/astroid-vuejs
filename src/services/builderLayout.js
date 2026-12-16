@@ -188,7 +188,7 @@ export function shift(layout, path, by) {
 }
 
 /**
- * Give a row the columns of grid for one device. Existing columns keep their content and get the
+ * Give a row the columns of grid for one device, or for a list of devices. Existing columns keep their content and get the
  * new width, missing ones are added, and the elements of columns that go move into the last
  * column that stays.
  */
@@ -200,6 +200,7 @@ export function setGrid(row, grid, device) {
     if (!Array.isArray(row.cols)) {
         row.cols = [];
     }
+    const devices = Array.isArray(device) ? device : [device];
     sizes.forEach((size, index) => {
         if (index < row.cols.length) {
             const column = row.cols[index];
@@ -207,7 +208,7 @@ export function setGrid(row, grid, device) {
                 const old = parseInt(column.size, 10) || 12;
                 column.size = { xxl: old, xl: old, lg: old, md: 12, sm: 12, xs: 12 };
             }
-            column.size[device] = size;
+            devices.forEach(code => { column.size[code] = size; });
         } else {
             row.cols.push(newColumn(size));
         }
