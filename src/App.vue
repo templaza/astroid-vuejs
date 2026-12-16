@@ -1,6 +1,7 @@
 <script setup>
 import { translate } from "./services/language.js";
 import { setDialogLabels } from "./services/dialog.js";
+import { setNotifyLabels } from "./services/notify.js";
 import Heading from "@/components/Heading.vue";
 import {nextTick, onBeforeMount, onBeforeUnmount, onMounted, provide, ref} from "vue";
 import { createApi } from './services/api';
@@ -26,6 +27,11 @@ setDialogLabels({
     yes: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_YES', 'Yes'),
     confirm: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_CONFIRM_LABEL', 'Please confirm'),
     notice: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_NOTICE_LABEL', 'Notice'),
+});
+setNotifyLabels({
+    close: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_CLOSE', 'Close'),
+    error: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_ERROR_LABEL', 'Error'),
+    requestFailed: translate(astroid_config.astroid_lang, 'ASTROID_MANAGER_REQUEST_FAILED', 'The request failed. Check your connection and try again.'),
 });
 provide('api', api);
 provide('promotion', promotion);

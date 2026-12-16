@@ -1,7 +1,9 @@
 <script setup>
+import { notifyError } from "./services/notify.js";
 import { translate } from "./services/language.js";
 import { onBeforeMount, ref, provide } from 'vue';
 import { askConfirm, setDialogLabels } from "./services/dialog.js";
+import { setNotifyLabels } from "./services/notify.js";
 import axios from "axios";
 import './assets/base.scss'
 import Modal from "./components/helpers/Modal.vue";
@@ -16,6 +18,11 @@ setDialogLabels({
     yes: translate(data.language, 'ASTROID_MANAGER_YES', 'Yes'),
     confirm: translate(data.language, 'ASTROID_MANAGER_CONFIRM_LABEL', 'Please confirm'),
     notice: translate(data.language, 'ASTROID_MANAGER_NOTICE_LABEL', 'Notice'),
+});
+setNotifyLabels({
+    close: translate(data.language, 'ASTROID_MANAGER_CLOSE', 'Close'),
+    error: translate(data.language, 'ASTROID_MANAGER_ERROR_LABEL', 'Error'),
+    requestFailed: translate(data.language, 'ASTROID_MANAGER_REQUEST_FAILED', 'The request failed. Check your connection and try again.'),
 });
 const t = (key, fallback, ...args) => translate(data.language, key, fallback, args);
 const sections = ref();
@@ -61,6 +68,7 @@ function saveElement(params) {
         save_disabled.value = false;
     }).catch((err) => {
         console.error(err);
+        notifyError(err);
         save_disabled.value = false;
     });
     element.value = {};
@@ -90,6 +98,7 @@ function elementState(widget) {
         save_disabled.value = false;
     }).catch((err) => {
         console.error(err);
+        notifyError(err);
         save_disabled.value = false;
     });
 }
@@ -123,6 +132,7 @@ let dataElement = typeof response.data.data === 'string' ? JSON.parse(response.d
         save_disabled.value = false;
     }).catch((err) => {
         console.error(err);
+        notifyError(err);
         save_disabled.value = false;
     });
 }

@@ -1,4 +1,5 @@
 <script setup>
+import { notifyError } from "../../services/notify.js";
 import { reactive, onUpdated, inject } from 'vue';
 import { showAlert } from "../../services/dialog.js";
 import axios from "axios";
@@ -63,6 +64,7 @@ const saveFiles = (files) => {
             }).catch(function (error) {
                 // handle error
                 console.log(error);
+                notifyError(error);
             });
         } else {
             formData.append(constant.astroid_admin_token, 1);
@@ -76,6 +78,7 @@ const saveFiles = (files) => {
                 }
             }).catch((err) => {
                 console.error(err);
+                notifyError(err);
             });
         }
     }

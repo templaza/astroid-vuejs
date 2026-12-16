@@ -8,6 +8,7 @@ import Modal from "./Modal.vue";
 import SelectElement from "./SelectElement.vue";
 import LayoutGrid from "./LayoutGrid.vue";
 import { useT } from "../../services/language.js";
+import { notify, notifyError } from "../../services/notify.js";
 const t = useT();
 const emit = defineEmits(['update:modelValue', 'update:subLayouts', 'update:Preset']);
 const props = defineProps({
@@ -54,6 +55,7 @@ onBeforeMount(()=>{
         .catch(function (error) {
             // handle error
             console.log(error);
+            notifyError(error);
         });
     }
 })
@@ -362,6 +364,7 @@ async function addElement(addon) {
                 hanleLayoutResponse(response.data);
             }).catch((err) => {
                 console.error(err);
+                notifyError(err);
             });
         }
     } else {
@@ -470,8 +473,7 @@ function onFileChange(e) {
     files.value = e.target.files || e.dataTransfer.files;
 }
 function handleSaveResponse(responseData) {
-    const toastAstroidMsg = document.getElementById(props.field.input.id+`_saveSectionToast`);
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify(toast_msg) };
     if (responseData.status === 'success') {
         toast_msg.icon = 'fa-solid fa-rocket';
         toast_msg.header = t('ASTROID_MANAGER_SUB_LAYOUT_IS_SAVED', 'Sub-layout %s is saved.', formInfo.title);
@@ -543,6 +545,7 @@ async function saveSublayout() {
             handleSaveResponse(response.data);
         }).catch((err) => {
             console.error(err);
+            notifyError(err);
         });
     }
 }
@@ -645,18 +648,6 @@ async function saveSublayout() {
             </div>
         </div>
     </form>
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div :id="props.field.input.id+`_saveSectionToast`" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="toast-header">
-                <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
-                <strong class="me-auto">{{ toast_msg.header }}</strong>
-                <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
-            </div>
-            <div class="toast-body">
-                {{ toast_msg.body }}
-            </div>
-        </div>
-    </div>
     <input
         :id="props.field.input.id"
         :name="props.source === 'joomla_module' ? 'astroid_module_layout' : props.field.input.name"

@@ -1,4 +1,5 @@
 <script setup>
+import { notifyError } from "../../services/notify.js";
 import { onMounted, onUpdated, ref, inject, reactive, computed } from 'vue';
 import { askConfirm, showAlert } from "../../services/dialog.js";
 import axios from "axios";
@@ -131,6 +132,7 @@ async function callAjax() {
         }).catch(function (error) {
             // handle error
             console.log(error);
+            notifyError(error);
             _isloading.value = false;
         });
     }
@@ -235,6 +237,7 @@ async function createFolder() {
             document.getElementById(props.field.input.id+`close_edit_item_dialog`).click();
         }).catch((err) => {
             console.error(err);
+            notifyError(err);
         });
     }
 }
@@ -277,6 +280,7 @@ async function rename() {
             document.getElementById(props.field.input.id+`close_edit_item_dialog`).click();
         }).catch((err) => {
             console.error(err);
+            notifyError(err);
         });
     }
 }
@@ -328,6 +332,7 @@ async function remove(item) {
             callAjax();
         }).catch((err) => {
             console.error(err);
+            notifyError(err);
         });
     }
 }
