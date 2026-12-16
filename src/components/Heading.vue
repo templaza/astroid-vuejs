@@ -90,7 +90,7 @@ async function clearCache() {
         });
 
         if (Array.isArray(response.data) && response.data[0] && response.data[0].error === false && response.data[0].data.status === 'success') {
-            showToast('fa-solid fa-eraser', 'Cache Cleared', response.data[0].data.message, 'darkviolet');
+            showToast('fa-solid fa-eraser', t('ASTROID_MANAGER_CACHE_CLEARED', 'Cache Cleared'), response.data[0].data.message, 'darkviolet');
             cache_icon.value = 'fa-eraser';
         }
     } else {
@@ -98,13 +98,13 @@ async function clearCache() {
         axios.get(url)
             .then(function (response) {
                 if (response.data.status === 'success') {
-                    showToast('fa-solid fa-eraser', 'Template Clear Cache', response.data.data.message, 'darkviolet');
+                    showToast('fa-solid fa-eraser', t('ASTROID_MANAGER_TEMPLATE_CLEAR_CACHE', 'Template Clear Cache'), response.data.data.message, 'darkviolet');
                     if (constant.cms_name === 'joomla') {
                         axios.get(props.config.astroid_lib.base_url+'/index.php?option=com_ajax&astroid=clear-joomla-cache')
                             .then(function (response) {
                                 if (response.data.status === 'success') {
                                     cache_icon.value = 'fa-eraser';
-                                    showToast('fa-solid fa-eraser', 'Joomla Clear Cache', response.data.data.message, 'darkviolet');
+                                    showToast('fa-solid fa-eraser', t('ASTROID_MANAGER_JOOMLA_CLEAR_CACHE', 'Joomla Clear Cache'), response.data.data.message, 'darkviolet');
                                 }
                             })
                             .catch(function (error) {

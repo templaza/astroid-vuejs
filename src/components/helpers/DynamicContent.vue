@@ -4,6 +4,8 @@ import draggable from "vuedraggable";
 import axios from "axios";
 import { MultiListSelect } from "vue-search-select"
 import { ModelListSelect } from "vue-search-select"
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
 const constant = inject('constant', {});
@@ -163,7 +165,7 @@ watch(selectedCategory, (newText) => {
             :id="element_id+`_option_categories`"
             :selected-items="selectedCategories"
             :isDisabled="!constant.is_pro"
-            placeholder="Filter by Categories"
+            :placeholder="t('ASTROID_MANAGER_FILTER_BY_CATEGORIES', 'Filter by Categories')"
             @select="onSelectCategories"
         >
         </multi-list-select>
@@ -182,7 +184,7 @@ watch(selectedCategory, (newText) => {
             option-text="label"
             :id="element_id+`_option_category`"
             :isDisabled="!constant.is_pro"
-            placeholder="Parent Category"
+            :placeholder="t('ASTROID_MANAGER_PARENT_CATEGORY', 'Parent Category')"
         >
         </model-list-select>
         <p class="form-text">{{ language.ASTROID_DYNAMIC_CONTENT_PARENT_CATEGORY_DESC }}</p>
@@ -207,8 +209,8 @@ watch(selectedCategory, (newText) => {
         <div class="col-6">
             <label :for="element_id+`_order_dir`" class="form-label">{{ language.ASTROID_DIRECTION_LABEL }}</label>
             <select :id="element_id+`_order_dir`" :name="props.field.input.name+`[order_dir]`" v-model="props.modelValue['order_dir']" class="form-select" :disabled="props.modelValue['order'] === `` || !constant.is_pro">
-                <option value="DESC">Descending</option>
-                <option value="ASC">Ascending</option>
+                <option value="DESC">{{ t('ASTROID_MANAGER_DESCENDING', 'Descending') }}</option>
+                <option value="ASC">{{ t('ASTROID_MANAGER_ASCENDING', 'Ascending') }}</option>
             </select>
         </div>
         <div class="col-12 mt-4">

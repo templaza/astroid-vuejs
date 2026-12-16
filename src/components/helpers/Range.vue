@@ -1,6 +1,8 @@
 <script setup>
 import ResponsiveToggle from "./ResponsiveToggle.vue";
 import {onBeforeMount, onMounted, onUpdated, ref, watch, computed, inject} from 'vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue', 'update:Preset']);
 const props = defineProps(['modelValue', 'field', 'presetUpdated']);
@@ -145,7 +147,7 @@ watch(data_text, (newText) => {
     <div class="row gx-3">
         <div class="col">
             <div class="input-group input-group-sm">
-                <input type="number" :id="props.field.input.id" class="form-control" aria-label="Range Number" v-model="data[active]" :placeholder="placeholder[active]">
+                <input type="number" :id="props.field.input.id" class="form-control" :aria-label="t('ASTROID_MANAGER_RANGE_NUMBER', 'Range Number')" v-model="data[active]" :placeholder="placeholder[active]">
                 <button v-if="props.field.input.responsive" class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ data.postfix[active] }}</button>
                 <ul v-if="props.field.input.responsive" class="dropdown-menu dropdown-menu-end">
                     <li v-for="unit in postfix"><a class="dropdown-item" href="#" @click.prevent="updatePostfix(unit)">{{ unit }}</a></li>

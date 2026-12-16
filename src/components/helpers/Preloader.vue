@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
     field: { type: Object, default: null },
@@ -31,8 +33,8 @@ const updatePreloader = (item) => {
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Select Preloader Style</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" :id="props.field.input.id+'close'"></button>
+                    <h5 class="modal-title">{{ t('ASTROID_MANAGER_SELECT_PRELOADER_STYLE', 'Select Preloader Style') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('ASTROID_MANAGER_CLOSE', 'Close')" :id="props.field.input.id+'close'"></button>
                 </div>
                 <div class="modal-body">
                     <div v-if="_showPreloaders" class="row g-3">

@@ -1,6 +1,8 @@
 <script setup>
 import {inject, onBeforeMount, onUpdated, ref} from 'vue';
 import Editor from '@tinymce/tinymce-vue'
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue', 'update:Preset']);
 const props = defineProps(['modelValue', 'field', 'presetUpdated']);
@@ -41,10 +43,10 @@ function handleInit(editor) {
 <template>
     <ul class="nav nav-tabs" :id="field_id + `-my-editor`" role="tablist">
         <li class="nav-item" role="presentation" v-if="typeof constant.editor === 'undefined' || (typeof constant.editor !== 'undefined' && constant.editor !== 'jce')">
-            <button class="nav-link" :class="{'active' : typeof constant.editor === 'undefined' || (typeof constant.editor !== 'undefined' && constant.editor !== 'jce')}" :id="field_id + `-editor-tab`" data-bs-toggle="tab" :data-bs-target="`#` + field_id + `-editor-tab-pane`" type="button" role="tab" :aria-controls="field_id + `-editor-tab-pane`" aria-selected="true">Editor</button>
+            <button class="nav-link" :class="{'active' : typeof constant.editor === 'undefined' || (typeof constant.editor !== 'undefined' && constant.editor !== 'jce')}" :id="field_id + `-editor-tab`" data-bs-toggle="tab" :data-bs-target="`#` + field_id + `-editor-tab-pane`" type="button" role="tab" :aria-controls="field_id + `-editor-tab-pane`" aria-selected="true">{{ t('ASTROID_MANAGER_EDITOR', 'Editor') }}</button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" :class="{'active' : typeof constant.editor !== 'undefined' && constant.editor === 'jce'}" :id="field_id + `-html-tab`" data-bs-toggle="tab" :data-bs-target="`#` + field_id + `-html-tab-pane`" type="button" role="tab" :aria-controls="field_id + `-html-tab-pane`" aria-selected="false">View Source</button>
+            <button class="nav-link" :class="{'active' : typeof constant.editor !== 'undefined' && constant.editor === 'jce'}" :id="field_id + `-html-tab`" data-bs-toggle="tab" :data-bs-target="`#` + field_id + `-html-tab-pane`" type="button" role="tab" :aria-controls="field_id + `-html-tab-pane`" aria-selected="false">{{ t('ASTROID_MANAGER_VIEW_SOURCE', 'View Source') }}</button>
         </li>
     </ul>
     <div class="tab-content" :id="field_id + `-my-editor-content`">
@@ -62,7 +64,7 @@ function handleInit(editor) {
             </div>
             <div v-if="_isloading" class="loading d-flex justify-content-center flex-column w-100" style="align-items: center;">
                 <i class="fa-solid fa-basketball fa-bounce fa-3x" style="--fa-bounce-land-scale-x: 1.2;--fa-bounce-land-scale-y: .8;--fa-bounce-rebound: 5px;"></i>
-                <div class="fa-beat-fade mt-3" style="--fa-beat-fade-opacity: 0.1; --fa-beat-fade-scale: 1.05;">Loading...</div>
+                <div class="fa-beat-fade mt-3" style="--fa-beat-fade-opacity: 0.1; --fa-beat-fade-scale: 1.05;">{{ t('ASTROID_MANAGER_LOADING', 'Loading...') }}</div>
             </div>
         </div>
         <div class="tab-pane fade" :id="field_id + `-html-tab-pane`" role="tabpanel" :aria-labelledby="field_id + `-html-tab`" tabindex="0"

@@ -1,6 +1,8 @@
 <script setup>
 import {computed, onBeforeMount, onMounted, onUnmounted, ref} from 'vue';
 import { ColorPicker } from 'vue-color-kit'
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
 const _showColorPicker = ref(false);
@@ -112,10 +114,10 @@ const getGradientStyle = computed(() => {
     <div class="gradient-type">
         <div class="row row-cols-2">
             <div>
-                <label :for="props.field.input.id+`-gradient-type`" class="form-label form-text">Gradient Type</label>
+                <label :for="props.field.input.id+`-gradient-type`" class="form-label form-text">{{ t('ASTROID_MANAGER_GRADIENT_TYPE', 'Gradient Type') }}</label>
                 <select v-model="gradient.type" :id="props.field.input.id+`-gradient-type`" class="form-select">
-                    <option value="linear">Linear</option>
-                    <option value="radial">Radial</option>
+                    <option value="linear">{{ t('ASTROID_MANAGER_LINEAR', 'Linear') }}</option>
+                    <option value="radial">{{ t('ASTROID_MANAGER_RADIAL', 'Radial') }}</option>
                 </select>
             </div>
             <div>
@@ -124,17 +126,17 @@ const getGradientStyle = computed(() => {
                     <input type="range" v-model="gradient.angle" :id="props.field.input.id+`-gradient-angle`" class="form-range" min="0" max="360">
                 </div>
                 <div class="gradient-position" v-else-if="gradient.type === `radial`">
-                    <label :for="props.field.input.id+`-gradient-position`" class="form-label form-text">Gradient Position</label>
+                    <label :for="props.field.input.id+`-gradient-position`" class="form-label form-text">{{ t('ASTROID_MANAGER_GRADIENT_POSITION', 'Gradient Position') }}</label>
                     <select v-model="gradient.position" :id="props.field.input.id+`-gradient-position`" class="form-select">
-                        <option value="at center top">Top Center</option>
-                        <option value="at left top">Top Left</option>
-                        <option value="at right top">Top Right</option>
-                        <option value="at center center">Center Center</option>
-                        <option value="at left center">Left Center</option>
-                        <option value="at right center">Right Center</option>
-                        <option value="at center bottom">Bottom Center</option>
-                        <option value="at left bottom">Bottom Left</option>
-                        <option value="at right bottom">Bottom Right</option>
+                        <option value="at center top">{{ t('ASTROID_MANAGER_TOP_CENTER', 'Top Center') }}</option>
+                        <option value="at left top">{{ t('ASTROID_MANAGER_TOP_LEFT', 'Top Left') }}</option>
+                        <option value="at right top">{{ t('ASTROID_MANAGER_TOP_RIGHT', 'Top Right') }}</option>
+                        <option value="at center center">{{ t('ASTROID_MANAGER_CENTER_CENTER', 'Center Center') }}</option>
+                        <option value="at left center">{{ t('ASTROID_MANAGER_LEFT_CENTER', 'Left Center') }}</option>
+                        <option value="at right center">{{ t('ASTROID_MANAGER_RIGHT_CENTER', 'Right Center') }}</option>
+                        <option value="at center bottom">{{ t('ASTROID_MANAGER_BOTTOM_CENTER', 'Bottom Center') }}</option>
+                        <option value="at left bottom">{{ t('ASTROID_MANAGER_BOTTOM_LEFT', 'Bottom Left') }}</option>
+                        <option value="at right bottom">{{ t('ASTROID_MANAGER_BOTTOM_RIGHT', 'Bottom Right') }}</option>
                     </select>
                 </div>
             </div>

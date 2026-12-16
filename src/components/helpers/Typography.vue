@@ -3,6 +3,8 @@ import {onMounted, onUpdated, onUnmounted, ref, watch, inject, reactive} from 'v
 import { ModelListSelect } from "vue-search-select"
 import TypoResponsive from './TypoResponsive.vue';
 import { ColorPicker } from 'vue-color-kit'
+import { useT } from "../../services/language.js";
+const t = useT();
 
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field', 'colorMode']);
@@ -234,12 +236,12 @@ function toggleCollapse() {
                 </div>
                 <div class="fontProperties d-flex align-items-center">
                     <div class="fontSize">
-                        <div class="form-text mt-0" aria-label="Font Size">{{ props.field.input.lang.font_size }}</div>
+                        <div class="form-text mt-0" :aria-label="t('ASTROID_MANAGER_FONT_SIZE', 'Font Size')">{{ props.field.input.lang.font_size }}</div>
                         <div class="value">{{ typeof props.modelValue['font_size'][currentDevice] !== 'undefined' && props.modelValue['font_size'][currentDevice] !== '' ? props.modelValue['font_size'][currentDevice]+props.modelValue['font_size_unit'][currentDevice] : props.field.input.lang.inherit }}</div>
                     </div>
                     <div class="px-3 opacity-50">/</div>
                     <div class="lineHeight">
-                        <div class="form-text mt-0" aria-label="Line Height">{{ props.field.input.lang.line_height }}</div>
+                        <div class="form-text mt-0" :aria-label="t('ASTROID_MANAGER_LINE_HEIGHT', 'Line Height')">{{ props.field.input.lang.line_height }}</div>
                         <div class="value">{{ typeof props.modelValue['line_height'][currentDevice] !== 'undefined' && props.modelValue['line_height'][currentDevice] !== '' ? props.modelValue['line_height'][currentDevice]+props.modelValue['line_height_unit'][currentDevice] : props.field.input.lang.inherit }}</div>
                     </div>
                 </div>
@@ -337,10 +339,10 @@ function toggleCollapse() {
                                 'col-12': (props.colorMode === 0)
                             }">
                                 <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-light`" :style="{'color': _color.light}" @click="showColorPicker('light')"></i>
-                                <div v-if="props.colorMode === 1">Light</div>
+                                <div v-if="props.colorMode === 1">{{ t('ASTROID_MANAGER_LIGHT', 'Light') }}</div>
                             </div>
                             <div v-if="props.colorMode === 1" class="col text-center py-3">
-                                <div class="btn-group" role="group" aria-label="Copy Color">
+                                <div class="btn-group" role="group" :aria-label="t('ASTROID_MANAGER_COPY_COLOR', 'Copy Color')">
                                     <button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('dark')"><i class="fa-solid fa-caret-left"></i></button><button class="btn btn-link p-1 link-body-emphasis m-0" @click.prevent="copyColor('light')"><i class="fa-solid fa-caret-right"></i></button>
                                 </div>
                             </div>
@@ -349,7 +351,7 @@ function toggleCollapse() {
                                 'col-12': (props.colorMode === 2)
                             }">
                                 <i class="border astroid-color-picker fas fa-circle fa-3x" :id="props.field.input.id+`-colorcircle-dark`" :style="{'color': _color.dark}" @click="showColorPicker('dark')"></i>
-                                <div v-if="props.colorMode === 1">Dark</div>
+                                <div v-if="props.colorMode === 1">{{ t('ASTROID_MANAGER_DARK', 'Dark') }}</div>
                             </div>
                         </div>
                         <input type="hidden" :name="props.field.input.name+`[font_color]`" :id="props.field.input.id+`_font_color`" v-model="props.modelValue['font_color']" />

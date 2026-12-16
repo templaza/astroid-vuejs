@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, onUpdated, ref, inject, computed } from 'vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps(['modelValue', 'field']);
 const theme = inject('theme', 'light');
@@ -57,7 +59,7 @@ onUpdated(()=>{
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" v-html="props.field.label"></h5>
-                        <button type="button" class="btn-close" aria-label="Close" @click.prevent="fullscreen = false"></button>
+                        <button type="button" class="btn-close" :aria-label="t('ASTROID_MANAGER_CLOSE', 'Close')" @click.prevent="fullscreen = false"></button>
                     </div>
                     <div class="modal-body">
                         <vue-monaco-editor

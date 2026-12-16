@@ -1,6 +1,8 @@
 <script setup>
 import { onMounted, onUpdated, ref } from 'vue';
 import { MultiListSelect } from "vue-search-select"
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
     field: { type: Object, default: null },
@@ -33,7 +35,7 @@ function onSelectDevice(items, lastSelectItem) {
         option-text="label"
         :id="props.field.id"
         :selected-items="selectedItems"
-        placeholder="Select Tags"
+        :placeholder="t('ASTROID_MANAGER_SELECT_TAGS', 'Select Tags')"
         @select="onSelectDevice"
     >
     </multi-list-select>

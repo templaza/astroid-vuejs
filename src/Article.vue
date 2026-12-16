@@ -137,15 +137,15 @@ let dataElement = typeof response.data.data === 'string' ? JSON.parse(response.d
                         <div class="widget-name">
                             <div class="title"><ElementIcon class="text-body-tertiary me-2" :icon="data.constant.form_template[widget.type].info.icon" />{{ widget.params.find((param) => param.name === 'title').value }}</div>
                             <div class="text-body-tertiary form-text">{{ widget.type }}</div>
-                            <div class="text-body-tertiary form-text">Source Data: {{ widget.source === 'article_data' ? 'In Article' : 'Template - Article Layout' }}<a v-if="widget.source === 'article_data'" @click.prevent="resetElement(widget)" href="#" class="link-body-emphasis ms-2">Reset Data</a></div>
+                            <div class="text-body-tertiary form-text">Source Data: {{ widget.source === 'article_data' ? 'In Article' : 'Template - Article Layout' }}<a v-if="widget.source === 'article_data'" @click.prevent="resetElement(widget)" href="#" class="link-body-emphasis ms-2">{{ t('ASTROID_MANAGER_RESET_DATA', 'Reset Data') }}</a></div>
                         </div>
                         <div class="widget-toolbar">
                             <ul v-if="!save_disabled" class="nav flex-column justify-content-end text-end">
                                 <li class="nav-item">
-                                    <a class="nav-link py-0 px-1" href="#" @click.prevent="editElement(widget)"><i class="fas fa-pencil-alt me-1"></i>Edit</a>
+                                    <a class="nav-link py-0 px-1" href="#" @click.prevent="editElement(widget)"><i class="fas fa-pencil-alt me-1"></i>{{ t('ASTROID_MANAGER_EDIT', 'Edit') }}</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link py-0 px-1" href="#" title="Enable/Disable Element" @click.prevent="elementState(widget)"><i class="me-1" :class="{'fas fa-eye' : widget.state, 'fas fa-eye-slash' : !widget.state}"></i>{{ (widget.state ? 'Enabled' : 'Disabled') }}</a>
+                                    <a class="nav-link py-0 px-1" href="#" :title="t('ASTROID_MANAGER_ENABLE_DISABLE_ELEMENT', 'Enable/Disable Element')" @click.prevent="elementState(widget)"><i class="me-1" :class="{'fas fa-eye' : widget.state, 'fas fa-eye-slash' : !widget.state}"></i>{{ (widget.state ? 'Enabled' : 'Disabled') }}</a>
                                 </li>
                             </ul>
                             <i v-else class="fa-solid fa-spinner fa-spin-pulse"></i>

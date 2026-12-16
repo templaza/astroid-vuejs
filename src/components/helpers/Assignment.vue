@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeMount, ref, computed, watch } from 'vue';
 import MenuListItem from './MenuListItem.vue';
+import { useT } from "../../services/language.js";
+const t = useT();
 const emit = defineEmits(['update:modelValue']);
 const props = defineProps({
     field: { type: Object, default: null },
@@ -46,8 +48,8 @@ function selectAll(value) {
         <h5 class="mb-1">{{ menu.title }}</h5>
         <p><small class="text-body-secondary">{{ menu.description }}</small></p>
         <div class="btn-group d-block mb-2" role="group" aria-label="Basic example">
-            <button type="button" class="btn btn-outline-primary" @click.prevent="selectAll(true)">Select All</button>
-            <button type="button" class="btn btn-outline-primary" @click.prevent="selectAll(false)">None</button>
+            <button type="button" class="btn btn-outline-primary" @click.prevent="selectAll(true)">{{ t('ASTROID_MANAGER_SELECT_ALL', 'Select All') }}</button>
+            <button type="button" class="btn btn-outline-primary" @click.prevent="selectAll(false)">{{ t('ASTROID_MANAGER_NONE', 'None') }}</button>
         </div>
         <ul v-if="menu.links.length > 0" class="list-unstyled">
             <MenuListItem v-for="menuitem in menu.links" v-model="list" :key="menuitem.id" :menuitem="menuitem" :field="props.field" />

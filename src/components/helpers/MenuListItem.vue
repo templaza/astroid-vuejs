@@ -1,4 +1,6 @@
 <script setup>
+import { useT } from "../../services/language.js";
+const t = useT();
 const props = defineProps(['menuitem', 'field', 'modelValue']);
 function selectAll(menuitem, value) {
     menuitem.links.forEach(item => {
@@ -22,8 +24,8 @@ function selectAll(menuitem, value) {
                     Submenu Items
                 </button>
                 <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" href="#" @click.prevent="selectAll(props.menuitem, true)"><i class="fa-regular fa-square-check"></i> Select</a></li>
-                    <li><a class="dropdown-item" href="#" @click.prevent="selectAll(props.menuitem, false)"><i class="fa-regular fa-square"></i> Deselect</a></li>
+                    <li><a class="dropdown-item" href="#" @click.prevent="selectAll(props.menuitem, true)"><i class="fa-regular fa-square-check"></i> {{ t('ASTROID_MANAGER_SELECT', 'Select') }}</a></li>
+                    <li><a class="dropdown-item" href="#" @click.prevent="selectAll(props.menuitem, false)"><i class="fa-regular fa-square"></i> {{ t('ASTROID_MANAGER_DESELECT', 'Deselect') }}</a></li>
                 </ul>
             </div>
         </div>
