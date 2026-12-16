@@ -165,6 +165,12 @@ async function clearCache() {
                 <span class="as-btn-label">{{ props.config.astroid_lang.ASTROID_TEMPLATE_CLEAR_CACHE }}</span>
               </button>
             </li>
+            <li v-if="props.config.astroid_lib.builder_url" class="nav-item col-6 col-lg-auto d-grid">
+              <a class="btn btn-sm btn-as btn-as-light" data-action="front-end-builder" :href="props.config.astroid_lib.builder_url" role="button" :title="props.config.astroid_lang.ASTROID_TEMPLATE_BUILDER || 'Front-end Builder'" :aria-disabled="save_disabled" :class="{'disabled' : save_disabled}">
+                <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
+                <span class="as-btn-label">{{ props.config.astroid_lang.ASTROID_TEMPLATE_BUILDER || 'Front-end Builder' }}</span>
+              </a>
+            </li>
             <li class="nav-item col-6 col-lg-auto d-grid">
               <a class="btn btn-sm btn-as btn-as-light" :href="props.config.astroid_lib.site_url" target="_blank" rel="noopener" role="button" :title="props.config.astroid_lang.ASTROID_TEMPLATE_PREVIEW" :aria-disabled="save_disabled" :class="{'disabled' : save_disabled}">
                 <i class="fas fa-up-right-from-square" aria-hidden="true"></i>
