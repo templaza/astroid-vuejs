@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import axios from 'axios';
 import { createApi } from './services/api';
 import { Utilities } from './services/utilities';
@@ -508,9 +508,44 @@ function restructured(path, show) {
         nextTick(() => { if (side.value) side.value.scrollTop = 0; });
     }
 }
-// A grid is chosen for the wide screens, like the grid of a new row; smaller screens keep their
-// own widths.
-const GRID_DEVICES = ['xxl', 'xl', 'lg'];
+// The screens the layout was made for, as the Layout Builder lists them. The page is shown at the
+// width of one of them, and a grid is chosen for that screen, as in the Layout Builder.
+const SCREEN_WIDTHS = { xxl: 1400, xl: 1200, lg: 992, md: 768, sm: 576, xs: 390 };
+const DEFAULT_DEVICE = { code: 'lg', icon: 'fa-solid fa-computer', title: 'Large Device' };
+const DEVICES = computed(() => {
+    const list = layout.value && Array.isArray(layout.value.devices) ? layout.value.devices.filter(item => item && SCREEN_WIDTHS[item.code]) : [];
+    return list.length ? list : [DEFAULT_DEVICE];
+});
+const deviceCode = ref('');
+const device = computed(() => DEVICES.value.find(item => item.code === deviceCode.value) || DEVICES.value[0]);
+const canvas = ref(null);
+const room = ref(0);
+let roomWatch = null;
+watch(canvas, element => {
+    if (roomWatch) {
+        roomWatch.disconnect();
+        roomWatch = null;
+    }
+    if (element && typeof ResizeObserver !== 'undefined') {
+        roomWatch = new ResizeObserver(() => { room.value = element.clientWidth; });
+        roomWatch.observe(element);
+        room.value = element.clientWidth;
+    }
+});
+// The widest screen of the layout fills the room. A screen wider than the room is shown smaller,
+// so that the page is laid out as on that screen.
+const frameStyle = computed(() => {
+    const width = SCREEN_WIDTHS[device.value.code];
+    const widest = DEVICES.value.every(item => SCREEN_WIDTHS[item.code] <= width);
+    if (room.value <= 0 || (widest && room.value >= width)) {
+        return null;
+    }
+    if (width <= room.value) {
+        return { width: width + 'px' };
+    }
+    const scale = room.value / width;
+    return { width: width + 'px', maxWidth: 'none', height: (100 / scale) + '%', transform: 'scale(' + scale + ')', transformOrigin: '0 0', margin: '0' };
+});
 const singleUse = computed(() => ops.singleUse(layout.value, config.constant.form_template));
 function canDuplicate(path, node) {
     // An element that may be used once only cannot be copied.
@@ -541,7 +576,7 @@ function act(name, path) {
     } else if (name === 'addRow' && node) {
         asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, path, undefined, ops.newRow(grid)); restructured('', added); } };
     } else if (name === 'grid' && node) {
-        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, GRID_DEVICES)) restructured(''); } };
+        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, device.value.code)) restructured(''); } };
     } else if (name === 'addElement' && node) {
         // A new element opens its settings, as it does in the Layout Builder (a sub layout has none).
         asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
@@ -756,6 +791,9 @@ onBeforeUnmount(() => {
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('beforeunload', onBeforeUnload);
     document.removeEventListener('keydown', onKey);
+    if (roomWatch) {
+        roomWatch.disconnect();
+    }
     clearTimeout(historyTimer);
     clearTimeout(renewTimer);
     clearTimeout(draftTimer);
@@ -769,6 +807,9 @@ onBeforeUnmount(() => {
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
             <span class="as-builder-status" role="status" aria-live="polite">{{ statusText }}</span>
             <div class="as-builder-actions">
+                <div v-if="DEVICES.length > 1" class="btn-group as-builder-devices" role="group">
+                    <button v-for="item in DEVICES" :key="item.code" type="button" class="btn btn-sm btn-as" :class="device.code === item.code ? 'btn-as-primary' : 'btn-as-light'" :data-device="item.code" :title="item.title" :aria-label="item.title" :aria-pressed="device.code === item.code ? 'true' : 'false'" @click="deviceCode = item.code"><i :class="item.icon" aria-hidden="true"></i></button>
+                </div>
                 <div class="btn-group as-builder-history" role="group">
                     <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="undo" :title="undoHint" :aria-label="undoHint" :disabled="!canUndo || busy || state !== 'ready'" @click="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
                     <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="redo" :title="redoHint" :aria-label="redoHint" :disabled="!canRedo || busy || state !== 'ready'" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
@@ -795,8 +836,8 @@ onBeforeUnmount(() => {
             </aside>
             <LayoutGrid v-if="asking && asking.what === 'grid'" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
-            <main class="as-builder-canvas">
-                <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview"></iframe>
+            <main ref="canvas" class="as-builder-canvas">
+                <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview" :style="frameStyle"></iframe>
             </main>
         </div>
     </div>
