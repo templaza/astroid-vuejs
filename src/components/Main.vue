@@ -4,6 +4,7 @@ import { askConfirm } from "../services/dialog.js";
 import axios from "axios";
 import Fields from './helpers/Fields.vue'
 import { useT } from "../services/language.js";
+import { notify, notifyError } from "../services/notify.js";
 const t = useT();
 const emit = defineEmits(['update:statusSave', 'update:saveFinish', 'update:switchPage', 'update:dirty']);
 const props = defineProps({
@@ -137,16 +138,15 @@ function backToLayouts() {
     emit('update:saveFinish', true);
 }
 function handleSaveResponse(responseData) {
-    const toastAstroidMsg = document.getElementById('mainMessage');
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify(toast_msg) };
     toast_msg.icon = 'fa-solid fa-floppy-disk';
     if (responseData.status === 'success') {
-        toast_msg.header= 'Style has been saved';
+        toast_msg.header = t('ASTROID_MANAGER_STYLE_SAVED_TITLE', 'Style saved');
         toast_msg.body = t('ASTROID_MANAGER_STYLE_SAVED', 'Style %s has been saved', constant.template_name);
         toast_msg.color = 'darkviolet';
         resetDirty();
     } else {
-        toast_msg.header= 'Style could not be saved';
+        toast_msg.header = t('ASTROID_MANAGER_STYLE_NOT_SAVED', 'Style could not be saved');
         toast_msg.body = responseData.message;
         toast_msg.color = 'red';
     }
@@ -155,7 +155,7 @@ function handleSaveResponse(responseData) {
 }
 function handleSaveError(err) {
     console.error(err);
-    let message = 'The request failed. Please check your connection or login session and try again.';
+    let message = t('ASTROID_MANAGER_SAVE_REQUEST_FAILED', 'The request failed. Please check your connection or login session and try again.');
     if (err && typeof err.message === 'string' && err.message !== '') {
         message += ' (' + err.message + ')';
     }
@@ -307,8 +307,7 @@ function getPreset(value) {
   presets.value = value;
 }
 function handlePresetResponse(responseData, group) {
-    const toastAstroidMsg = document.getElementById('mainMessage');
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify(toast_msg) };
     if (responseData.status === 'success') {
         let tmp = {};
         if (typeof responseData.data === 'string') {
@@ -376,6 +375,7 @@ async function selectPreset(event, group) {
                 event.target.value = '';
             }).catch((err) => {
                 console.error(err);
+                notifyError(err);
             });
         }
     }
@@ -463,15 +463,5 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
               </div>
           </div>
       </div>
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-      <div id="mainMessage" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-        <div class="toast-header">
-          <i class="me-2" :class="toast_msg.icon" :style="{ color: toast_msg.color }"></i>
-          <strong class="me-auto">{{ toast_msg.header }}</strong>
-          <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
-        </div>
-        <div class="toast-body">{{ toast_msg.body }}</div>
-      </div>
-    </div>
   </main>
 </template>

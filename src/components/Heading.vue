@@ -2,6 +2,7 @@
 import axios from "axios";
 import {computed, inject, onMounted, onUpdated, reactive, ref, watch} from "vue";
 import { useT } from "../services/language.js";
+import { notify, notifyError } from "../services/notify.js";
 const t = useT();
 
 const emit = defineEmits(['update:ColorMode','update:saveStyle','update:saveFinished']);
@@ -71,9 +72,7 @@ function submitForm() {
 }
 
 function showToast(icon, header, body, color = 'green') {
-    const toastAstroidMsg = document.getElementById('astroidMessage');
-    if (!toastAstroidMsg) return;
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify(toast_msg) };
     toast_msg.icon = icon;
     toast_msg.header = header;
     toast_msg.body = body;
@@ -110,6 +109,7 @@ async function clearCache() {
                             .catch(function (error) {
                                 // handle error
                                 console.log(error);
+                                notifyError(error);
                             });
                     } else {
                         cache_icon.value = 'fa-eraser';
@@ -119,6 +119,7 @@ async function clearCache() {
             .catch(function (error) {
                 // handle error
                 console.log(error);
+                notifyError(error);
             });
     }
 }
@@ -207,16 +208,4 @@ async function clearCache() {
       </div>
     </nav>
   </header>
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="astroidMessage" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="toast-header">
-                <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
-                <strong class="me-auto">{{ toast_msg.header }}</strong>
-                <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
-            </div>
-            <div class="toast-body">
-                {{ toast_msg.body }}
-            </div>
-        </div>
-    </div>
 </template>

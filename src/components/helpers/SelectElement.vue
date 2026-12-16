@@ -1,4 +1,5 @@
 <script setup>
+import { notifyError } from "../../services/notify.js";
 import { onMounted, ref, inject } from 'vue';
 import axios from "axios";
 import ElementIcon from "./ElementIcon.vue";
@@ -97,6 +98,7 @@ async function getSublayouts() {
             .catch(function (error) {
                 // handle error
                 console.log(error);
+                notifyError(error);
             });
     }
 }

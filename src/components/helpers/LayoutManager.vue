@@ -4,6 +4,7 @@ import { askConfirm, showAlert } from "../../services/dialog.js";
 import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount, onMounted, onBeforeUnmount} from "vue";
 import Layout from "./Layout.vue";
 import { useT } from "../../services/language.js";
+import { notify, notifyError } from "../../services/notify.js";
 const t = useT();
 const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts', 'update:hasUnsaved']);
 const props = defineProps({
@@ -260,6 +261,7 @@ async function editLayout(filename = '') {
                 handleLayoutResponse(response.data, filename);
             }).catch((err) => {
                 console.error(err);
+                notifyError(err);
             });
         }
     } else {
@@ -286,6 +288,7 @@ async function loadDefault() {
         }
     }).catch((err) => {
         console.error(err);
+        notifyError(err);
     });
 }
 
@@ -304,8 +307,7 @@ function resetImportInput() {
 }
 
 function handleSaveResponse(responseData, action) {
-    const toastAstroidMsg = document.getElementById(props.field.input.id+`_saveLayoutToast`);
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify({ ...toast_msg, html: isMain }) };
     if (responseData.status === 'success') {
         toast_msg.icon = 'fa-solid fa-rocket';
         toast_msg.header = isMain ? t('ASTROID_MANAGER_LAYOUT_IS_SAVED', 'Layout %s is saved.', formInfo.title) : t('ASTROID_MANAGER_SUB_LAYOUT_IS_SAVED', 'Sub-layout %s is saved.', formInfo.title);
@@ -355,7 +357,20 @@ function handleSaveResponse(responseData, action) {
     toastBootstrap.show();
 }
 
+// The server rejects a layout without sections, so say it before asking for a title
+function layoutIsEmpty() {
+    try {
+        const data = typeof layout.value === 'string' ? JSON.parse(layout.value) : layout.value;
+        return !data || !Array.isArray(data.sections) || data.sections.length === 0;
+    } catch (e) {
+        return true;
+    }
+}
 async function saveLayout(action = 'save') {
+    if (constant.cms_name !== 'moodle' && layoutIsEmpty()) {
+        await showAlert(t('ASTROID_MANAGER_LAYOUT_EMPTY', 'This layout has no sections yet. Add a section before saving.'));
+        return true;
+    }
     if (formInfo.title === '') {
         if (action === 'save_dialog') {
             await showAlert(t('ASTROID_MANAGER_LAYOUT_TITLE_REQUIRED', 'Enter a title for the layout.'));
@@ -426,6 +441,7 @@ async function saveLayout(action = 'save') {
             handleSaveResponse(response.data, action);
         }).catch((err) => {
             console.error(err);
+            notifyError(err);
         }).finally(() => {
             save_disabled.value = false;
         });
@@ -449,8 +465,7 @@ function resetValues() {
     resetFormInfo();
 }
 function handleDeleteLayoutResponse(responseData) {
-    const toastAstroidMsg = document.getElementById(props.field.input.id+`_saveLayoutToast`);
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify({ ...toast_msg, html: isMain }) };
     if (responseData.status === 'success') {
         toast_msg.icon = 'fa-solid fa-rocket';
         toast_msg.header = t('ASTROID_MANAGER_LAYOUTS_DELETED', 'Layouts deleted.');
@@ -510,6 +525,7 @@ async function deleteLayout(item = null) {
                 handleDeleteLayoutResponse(response.data);
             }).catch((err) => {
                 console.error(err);
+                notifyError(err);
             });
         }
     }
@@ -575,6 +591,7 @@ async function callAjax() {
             .catch(function (error) {
                 // handle error
                 console.log(error);
+                notifyError(error);
             });
     }
 }
@@ -829,17 +846,6 @@ function isSystemLayout(name) {
                 </div>
             </div>
             <button :id="props.field.input.id+`_saveLayout_opendialog`" class="d-none" type="button" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_saveLayout`">{{ t('ASTROID_MANAGER_OPEN_DIALOG', 'Open Dialog') }}</button>
-        </div>
-        <div class="toast-container position-fixed bottom-0 end-0 p-3">
-            <div :id="props.field.input.id+`_saveLayoutToast`" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-                <div class="toast-header">
-                    <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
-                    <strong class="me-auto">{{ toast_msg.header }}</strong>
-                    <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('JCLOSE', 'Close')"></button>
-                </div>
-                <div v-if="isMain" class="toast-body" v-html="toast_msg.body"></div>
-                <div v-else class="toast-body">{{ toast_msg.body }}</div>
-            </div>
         </div>
     </div>
 </template>

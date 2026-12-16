@@ -3,6 +3,7 @@ import axios from "axios";
 import { askConfirm, showAlert } from "../../services/dialog.js";
 import { onBeforeMount, ref, reactive, onMounted, onUnmounted, inject, nextTick } from 'vue';
 import { useT } from "../../services/language.js";
+import { notify, notifyError } from "../../services/notify.js";
 const t = useT();
 
 const emit = defineEmits(['update:loadPreset', 'update:getPreset']);
@@ -71,9 +72,7 @@ onUnmounted(() => {
 });
 
 function showToast(icon, header, body, color = 'green') {
-    const toastAstroidMsg = document.getElementById('loadPreset');
-    if (!toastAstroidMsg) return;
-    const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+    const toastBootstrap = { show: () => notify(toast_msg) };
     toast_msg.icon = icon;
     toast_msg.header = header;
     toast_msg.body = body;
@@ -406,6 +405,7 @@ async function uploadPreset() {
         }).catch(function (error) {
             // handle error
             console.log(error);
+            notifyError(error);
         });
 
     } else {
@@ -452,8 +452,7 @@ async function exportPreset(preset) {
         }
     } else {
         let url = 'index.php?t='+Math.random().toString(36).substring(7);
-        const toastAstroidMsg = document.getElementById('loadPreset');
-        const toastBootstrap = Toast.getOrCreateInstance(toastAstroidMsg);
+        const toastBootstrap = { show: () => notify(toast_msg) };
         const formData = new FormData(); // pass data as a form;
         formData.append(constant.astroid_admin_token, 1);
         formData.append('astroid', 'exportpreset');
@@ -482,6 +481,7 @@ async function exportPreset(preset) {
             })
             .catch((err) => {
                 console.error(err);
+                notifyError(err);
             });
     }
 }
@@ -564,18 +564,6 @@ async function exportPreset(preset) {
                     <button type="button" class="btn btn-sm btn-as btn-as-light" @click.prevent="modalType = ``">{{ t('ASTROID_MANAGER_BACK', 'Back') }}</button>
                     <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="uploadPreset">{{ t('ASTROID_MANAGER_SUBMIT', 'Submit') }}</button>
                 </div>
-            </div>
-        </div>
-    </div>
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="loadPreset" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="toast-header">
-                <i class="me-2" :class="toast_msg.icon" :style="{color: toast_msg.color}"></i>
-                <strong class="me-auto">{{ toast_msg.header }}</strong>
-                <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="t('ASTROID_MANAGER_CLOSE', 'Close')"></button>
-            </div>
-            <div class="toast-body">
-                {{ toast_msg.body }}
             </div>
         </div>
     </div>

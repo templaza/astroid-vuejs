@@ -1,4 +1,5 @@
 <script setup>
+import { notifyError } from "../../services/notify.js";
 import { onMounted, onUpdated, ref } from 'vue';
 import axios from "axios";
 import { MultiListSelect } from "vue-search-select"
@@ -38,6 +39,7 @@ function callAjax() {
     .catch (function (error) {
         // handle error
         console.log(error);
+        notifyError(error);
     });
 }
 
