@@ -453,3 +453,23 @@
         }
     }
 }
+
+// Saved layout list
+.as-layout-list {
+    .astroid-element {
+        cursor: default;
+    }
+    .astroid-element:focus-within .element-toolbar .nav {
+        opacity: 1;
+    }
+    @media (hover: none) {
+        .element-toolbar .nav {
+            opacity: 1;
+        }
+    }
+    .as-layout-thumbnail {
+        max-height: 4rem;
+        border-radius: var(--bs-border-radius-sm);
+        object-fit: cover;
+    }
+}

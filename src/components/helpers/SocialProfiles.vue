@@ -74,8 +74,12 @@ function showColorPicker(id) {
 </script>
 <template>
     <textarea class="d-none" :id="props.field.input.id" :name="props.field.input.name" v-text="modelValue"></textarea>
-    <div class="row">
-        <div class="col-lg-9">
+    <div class="row g-4 astroid-socialprofiles">
+        <div class="col-lg-8 col-xl-9">
+            <div v-if="list.length === 0" class="as-social-empty text-body-secondary text-center border rounded-3 px-3 py-4 mb-4">
+                <i class="fa-solid fa-share-nodes fa-lg mb-2 d-block" aria-hidden="true"></i>
+                {{ t('ASTROID_MANAGER_NO_SOCIAL_PROFILES', 'No social profiles yet. Pick a brand from the list or add a custom profile.') }}
+            </div>
             <draggable 
                 v-model="list" 
                 class="astroid-profile row row-cols-1 g-4"
@@ -84,13 +88,13 @@ function showColorPicker(id) {
                 <template #item="{element, index}">
                     <div>
                         <div class="card card-default">
-                            <div class="card-header d-flex justify-content-between">
+                            <div class="card-header d-flex justify-content-between align-items-center">
                                 <span>
                                     <i class="me-2" :class="element.icon" :style="{'color': element.color}"></i>{{ element.title }}
                                 </span>
                                 <span>
-                                    <i class="item-move fa-solid fa-up-down me-3"></i>
-                                    <a href="#" class="link-danger" @click.prevent="removeAt(index)"><i class="fas fa-trash-alt"></i></a>
+                                    <i class="item-move fa-solid fa-up-down me-3" :title="t('ASTROID_MANAGER_DRAG_TO_REORDER', 'Drag to reorder')"></i>
+                                    <a href="#" class="link-danger" :title="t('ASTROID_MANAGER_REMOVE', 'Remove')" :aria-label="t('ASTROID_MANAGER_REMOVE', 'Remove') + ' ' + element.title" @click.prevent="removeAt(index)"><i class="fas fa-trash-alt" aria-hidden="true"></i></a>
                                 </span>
                             </div>
                             <div class="card-body">
@@ -146,9 +150,9 @@ function showColorPicker(id) {
                                         <div class="form-label">{{ props.field.input.lang.astroid_icon }}</div>
                                     </div>
                                     <div class="col-sm-8">
-                                        <ul class="list-inline">
+                                        <ul class="list-inline mb-0">
                                             <li v-for="(icon, key) in element.icons" :key="key" class="list-inline-item astroid-icons">
-                                                <a href="#" @click.prevent="element.icon = icon;" class="link-body-emphasis link-opacity-100-hover" :class="{'link-opacity-100' : element.icon === icon, 'link-opacity-50' : element.icon !== icon}"><i :class="icon" class="fa-lg"></i></a>
+                                                <a href="#" @click.prevent="element.icon = icon;" class="as-social-icon-choice link-body-emphasis link-opacity-100-hover" :class="{'link-opacity-100 active' : element.icon === icon, 'link-opacity-50' : element.icon !== icon}" :aria-label="icon" :aria-pressed="element.icon === icon ? 'true' : 'false'"><i :class="icon" class="fa-lg" aria-hidden="true"></i></a>
                                             </li>
                                         </ul>
                                     </div>
@@ -162,14 +166,18 @@ function showColorPicker(id) {
                 <button @click.prevent="addSocial(customSocial)" class="btn btn-as btn-primary btn-as-primary">{{ props.field.input.lang.add_custom_social_label }}</button>
             </div>
         </div>
-        <div class="col-lg-3">
-            <h3>{{ props.field.input.lang.social_brands }}</h3>
-            <input type="text" class="form-control" :placeholder="props.field.input.lang.social_search" v-model="socialSearch">
-            <div class="d-grid gap-2 mt-3">
-                <button v-for="(social, key) in filterSocial" :key="key" class="btn btn-outline-secondary" @click.prevent="addSocial(social)">
-                    <i :class="social.icon"></i>
-                    {{ social.title }}
-                </button>
+        <div class="col-lg-4 col-xl-3">
+            <div class="as-social-brands">
+                <h3 class="as-social-brands-title">{{ props.field.input.lang.social_brands }}</h3>
+                <input type="search" class="form-control form-control-sm" :placeholder="props.field.input.lang.social_search" :aria-label="props.field.input.lang.social_search" v-model="socialSearch">
+                <div class="as-social-brand-list mt-3">
+                    <button v-for="(social, key) in filterSocial" :key="key" type="button" class="as-social-brand" :title="social.title" @click.prevent="addSocial(social)">
+                        <i :class="social.icon" aria-hidden="true"></i>
+                        <span class="text-truncate">{{ social.title }}</span>
+                        <i class="fa-solid fa-plus as-social-brand-add" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div v-if="filterSocial.length === 0" class="text-body-secondary small mt-3">{{ t('ASTROID_MANAGER_NO_BRAND_FOUND', 'No brand matches “%s”.', socialSearch) }}</div>
             </div>
         </div>
     </div>

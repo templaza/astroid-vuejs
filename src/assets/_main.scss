@@ -355,7 +355,8 @@ html#astroid-html > body {
     box-shadow: 0 0 0 .2rem rgba(var(--as-violet-rgb), .2);
   }
   .form-check-input {
-    &:checked {
+    &:checked,
+    &[type=checkbox]:indeterminate {
       background-color: var(--as-violet-bg);
       border-color: var(--as-violet-bg);
     }
