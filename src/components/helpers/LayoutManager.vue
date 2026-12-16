@@ -1,5 +1,6 @@
 <script setup>
 import axios from "axios";
+import { askConfirm, showAlert } from "../../services/dialog.js";
 import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount, onMounted, onBeforeUnmount} from "vue";
 import Layout from "./Layout.vue";
 const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts', 'update:hasUnsaved']);
@@ -205,10 +206,10 @@ function requestLayout(filename = '') {
 async function editLayout(filename = '') {
     if (filename !== '') {
         if (isInlineLayout.value) {
-            alert('You have to save your current layout as Default before switching to another layout.');
+            showAlert('Save your current layout as Default before switching to another layout.');
             return true;
         }
-        if (selected_layout.value === '' && (isMain || editItem.value) && !confirm('You have not saved your current layout. Do you want to switch to ' + filename + '?')) {
+        if (selected_layout.value === '' && (isMain || editItem.value) && !(await askConfirm('Your current layout has not been saved. Switch to "' + filename + '" anyway?', { confirmText: 'Switch layout' }))) {
             return true;
         }
         if (filename !== selected_layout.value) {
@@ -245,9 +246,9 @@ async function editLayout(filename = '') {
     }
 }
 
-function loadDefault() {
+async function loadDefault() {
     if (isMain) {
-        if (!confirm('Are you sure? This will reset your current layout.')) {
+        if (!(await askConfirm('This will reset your current layout to the default settings.', { confirmText: 'Reset layout', danger: true }))) {
             return true;
         }
         reloadLayout.value = true;
@@ -332,7 +333,7 @@ function handleSaveResponse(responseData, action) {
 async function saveLayout(action = 'save') {
     if (formInfo.title === '') {
         if (action === 'save_dialog') {
-            alert('You have to input the Title')
+            await showAlert('Enter a title for the layout.');
             _formTitle.value.focus();
         } else {
             document.getElementById(props.field.input.id+`_saveLayout_opendialog`).click();
@@ -340,7 +341,7 @@ async function saveLayout(action = 'save') {
         return true;
     }
     if (!isMain && formInfo.default) {
-        if (!confirm(language.TPL_ASTROID_OVERRIDE_DEFAULT_LAYOUT_WARNING)) {
+        if (!(await askConfirm(language.TPL_ASTROID_OVERRIDE_DEFAULT_LAYOUT_WARNING))) {
             return true;
         }
     }
@@ -443,7 +444,7 @@ async function deleteLayout(item = null) {
     if (item !== null) {
         checklist.value = [item.name];
     }
-    if (confirm(language.JGLOBAL_CONFIRM_DELETE) && checklist.value.length) {
+    if (checklist.value.length && await askConfirm(language.JGLOBAL_CONFIRM_DELETE, { confirmText: 'Delete', danger: true })) {
         if (constant.cms_name === 'moodle') {
             const response = await api.moodleRequest('local_moon_delete_layout', {
                 theme: constant.template_name,
@@ -551,12 +552,12 @@ function markAsDefault(name = '') {
 
 function importLayout() {
     if (importFiles.value === null || importFiles.value.length === 0) {
-        alert('You have to select a JSON file to import.');
+        showAlert('Select a JSON file to import.');
         return true;
     }
     const file = importFiles.value[0];
     if (file.type !== 'application/json') {
-        alert('You have to select a valid JSON file to import.');
+        showAlert('Select a valid JSON file to import.');
         return true;
     }
     const reader = new FileReader();
@@ -574,7 +575,7 @@ function importLayout() {
             resetImportInput();
             document.getElementById(props.field.input.id+`_importLayout_close`).click();
         } catch (e) {
-            alert('Invalid JSON file format.');
+            showAlert('Invalid JSON file format.');
         }
     };
     reader.readAsText(file);

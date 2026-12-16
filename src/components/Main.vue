@@ -1,5 +1,6 @@
 <script setup>
 import {onBeforeMount, onBeforeUnmount, onMounted, ref, reactive, inject, onUpdated, watch} from 'vue';
+import { askConfirm } from "../services/dialog.js";
 import axios from "axios";
 import Fields from './helpers/Fields.vue'
 const emit = defineEmits(['update:statusSave', 'update:saveFinish', 'update:switchPage', 'update:dirty']);
@@ -333,7 +334,16 @@ function handlePresetResponse(responseData, group) {
     }
 }
 async function selectPreset(event, group) {
-    if (event.target.value !== '' && confirm('Your current configure will be lost and overwritten by new data. Are you sure?')) {
+    const select = event.target;
+    if (select.value === '') {
+        return;
+    }
+    const confirmed = await askConfirm('Your current settings will be replaced by this preset. Continue?', { title: 'Load preset', confirmText: 'Load preset' });
+    if (!confirmed) {
+        select.value = '';
+        return;
+    }
+    {
         if (constant.cms_name === `moodle`) {
             const response = await api.moodleRequest('local_moon_preset',  {
                 theme: constant.template_name,

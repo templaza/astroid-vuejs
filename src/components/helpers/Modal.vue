@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeMount, onMounted, onBeforeUnmount, ref } from 'vue';
+import { askConfirm } from "../../services/dialog.js";
 import Fields from './Fields.vue';
 import ElementIcon from './ElementIcon.vue';
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
@@ -84,10 +85,10 @@ function storeParams() {
     emit('update:saveElement', tmp);
     emit('update:closeElement');
 }
-function saveModal() {
+async function saveModal() {
     if (subFormOpen.value.value) {
         const message = `${subFormOpen.value.name} has not been saved. Are you sure to save the subform?`;
-        if (confirm(message)) {
+        if (await askConfirm(message, { confirmText: 'Save' })) {
             actSave.value = true;
             setTimeout(() => {
                 storeParams();

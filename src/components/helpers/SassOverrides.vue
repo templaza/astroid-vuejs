@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeMount, onUpdated, ref, watch } from 'vue';
+import { askConfirm } from "../../services/dialog.js";
 import { ColorPicker } from 'vue-color-kit'
 import 'vue-color-kit/dist/vue-color-kit.css'
 
@@ -36,8 +37,8 @@ function addVariable() {
     })
 }
 
-function removeVariable(index) {
-    if (confirm('Are you sure?')) {
+async function removeVariable(index) {
+    if (await askConfirm('Remove this variable?', { confirmText: 'Remove', danger: true })) {
         _showColorPicker[index] = false;
         list.value.splice(index, 1);
     }

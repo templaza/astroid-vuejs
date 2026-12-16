@@ -1,5 +1,6 @@
 <script setup>
 import axios from "axios";
+import { askConfirm, showAlert } from "../../services/dialog.js";
 import { onBeforeMount, ref, reactive, onMounted, onUnmounted, inject } from 'vue';
 
 const emit = defineEmits(['update:loadPreset', 'update:getPreset']);
@@ -86,7 +87,7 @@ function handleLoadPresetResponse(responseData, preset) {
 }
 
 async function loadPreset(preset) {
-    if (!confirm('Your current configure will be lost and overwritten by new data. Are you sure?')) {
+    if (!(await askConfirm('Your current settings will be replaced by this preset. Continue?', { title: 'Load preset', confirmText: 'Load preset' }))) {
         return;
     }
 
@@ -151,7 +152,7 @@ function handleDeletePresetResponse(responseData, preset) {
 }
 
 async function deletePreset(index) {
-    if (confirm('Are you sure?')) {
+    if (await askConfirm('Delete this preset?', { confirmText: 'Delete', danger: true })) {
         try  {
             if (constant.cms_name === 'moodle') {
                 const response = await api.moodleRequest('local_moon_preset',  {
@@ -242,7 +243,7 @@ function handleSavePresetResponse(responseData, preset) {
 }
 async function savePreset() {
     if (!formInfo.title) {
-        alert('Title cannot be empty!')
+        await showAlert('Enter a title for the preset.');
         presetTitle.value.focus();
         return false;
     }
@@ -335,11 +336,11 @@ function handleImportPresetResponse(responseData, preset) {
 }
 async function uploadPreset() {
     if (files.value === null || !files.value.length) {
-        alert('You have to select a JSON file to upload.')
+        showAlert('Select a JSON file to upload.');
         return false;
     }
     if (!formInfo.title) {
-        alert('Title cannot be empty!')
+        await showAlert('Enter a title for the preset.');
         presetTitle.value.focus();
         return false;
     }
