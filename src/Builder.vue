@@ -271,9 +271,24 @@ function select(path, inFrame) {
         tell({ type: 'select', path, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
     }
 }
+// Bring a line of the list into view, with all that is inside it when that fits.
+function showLine(path) {
+    const line = side.value ? side.value.querySelector('.as-builder-tree-row[data-path="' + path + '"]') : null;
+    if (!line) {
+        return;
+    }
+    const whole = line.closest('li') || line;
+    (whole.offsetHeight <= side.value.clientHeight ? whole : line).scrollIntoView({ block: 'nearest' });
+}
 function deselect() {
+    const left = selected.value;
     selected.value = '';
-    nextTick(() => { if (side.value) side.value.scrollTop = treeScroll; });
+    nextTick(() => {
+        if (side.value) {
+            side.value.scrollTop = treeScroll;
+            showLine(left);
+        }
+    });
 }
 function toggleInteract() {
     interact.value = !interact.value;
@@ -438,6 +453,9 @@ function onKey(event) {
 // After a change of the structure: one step of the history, the part to go on with, the preview.
 function restructured(path, show) {
     record();
+    if (side.value && selected.value === '') {
+        treeScroll = side.value.scrollTop;
+    }
     selected.value = path && nodeAt(path) ? path : '';
     panelKey.value++;
     scheduleDraft();
@@ -445,12 +463,7 @@ function restructured(path, show) {
     // page has it.
     reveal = show || selected.value;
     if (show && selected.value === '') {
-        nextTick(() => {
-            const line = side.value ? side.value.querySelector('.as-builder-tree-row[data-path="' + show + '"]') : null;
-            if (line) {
-                line.scrollIntoView({ block: 'nearest' });
-            }
-        });
+        nextTick(() => showLine(show));
     }
     if (selected.value !== '') {
         nextTick(() => { if (side.value) side.value.scrollTop = 0; });
