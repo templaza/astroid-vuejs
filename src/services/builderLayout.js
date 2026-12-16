@@ -188,11 +188,15 @@ export function shift(layout, path, by) {
 }
 
 /**
- * Give a row the columns of grid for one device, or for a list of devices. Existing columns keep their content and get the
- * new width, missing ones are added, and the elements of columns that go move into the last
- * column that stays.
+ * Give a row the columns of grid for one device, or for a list of devices. Existing columns keep
+ * their content and get the new width, missing ones are added, and the elements of columns that
+ * go move into the last column that stays.
+ *
+ * With keep no column goes: a grid with fewer columns than the row is repeated over the columns,
+ * so that 12 puts them under each other. That is for a screen other than the widest, where taking
+ * a column away would change the other screens too.
  */
-export function setGrid(row, grid, device) {
+export function setGrid(row, grid, device, keep) {
     const sizes = (Array.isArray(grid) ? grid : []).map(size => parseInt(size, 10)).filter(size => size >= 1 && size <= 12);
     if (!sizes.length) {
         return false;
@@ -213,6 +217,17 @@ export function setGrid(row, grid, device) {
             row.cols.push(newColumn(size));
         }
     });
+    if (keep) {
+        for (let index = sizes.length; index < row.cols.length; index++) {
+            const column = row.cols[index];
+            if (typeof column.size !== 'object' || column.size === null) {
+                const old = parseInt(column.size, 10) || 12;
+                column.size = { xxl: old, xl: old, lg: old, md: 12, sm: 12, xs: 12 };
+            }
+            devices.forEach(code => { column.size[code] = sizes[index % sizes.length]; });
+        }
+        return true;
+    }
     while (row.cols.length > sizes.length) {
         const gone = row.cols.pop();
         const last = row.cols[sizes.length - 1];
