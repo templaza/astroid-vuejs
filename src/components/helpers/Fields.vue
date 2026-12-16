@@ -30,7 +30,7 @@ import Regions from "./Regions.vue";
 import FromTo from "./FromTo.vue";
 import Tag from "./Tag.vue";
 
-const emit = defineEmits(['update:contentlayout', 'update:loadPreset', 'update:getPreset', 'update:subFormState', 'update:presetState', 'update:mainLayoutState']);
+const emit = defineEmits(['update:contentlayout', 'update:loadPreset', 'update:getPreset', 'update:subFormState', 'update:presetState', 'update:mainLayoutState', 'update:layoutUnsaved']);
 const props = defineProps({
     field: { type: Object, default: null },
     scope: { type: Object, default: null },
@@ -265,10 +265,10 @@ function removeDynamicField() {
         <FromTo v-model="props.scope[props.field.name]" :field="props.field" />
     </div>
     <div v-else-if="props.field.input.type === `astroidlayouts`" class="astroid-layouts">
-        <LayoutManager v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" :type="props.field.input.category" />
+        <LayoutManager v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" :type="props.field.input.category" @update:hasUnsaved="state => (emit('update:layoutUnsaved', state))" />
     </div>
     <div v-else-if="props.field.input.type === `astroidmainlayouts`" class="astroid-main-layouts">
-        <LayoutManager v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" type="main_layouts" :presetUpdated="props.presetUpdated" @update:Preset="state => (emit('update:presetState', state))" @update:layoutSaved="state => (emit('update:mainLayoutState', state))" @update:subLayouts="updateSubLayouts" />
+        <LayoutManager v-model="props.scope[props.field.name]" :field="props.field" :colorMode="getColorMode()" type="main_layouts" :presetUpdated="props.presetUpdated" @update:Preset="state => (emit('update:presetState', state))" @update:layoutSaved="state => (emit('update:mainLayoutState', state))" @update:subLayouts="updateSubLayouts" @update:hasUnsaved="state => (emit('update:layoutUnsaved', state))" />
     </div>
     <div v-else-if="props.field.input.type === `astroiddynamiccontent`" class="astroid-dynamic-content">
         <DynamicContent v-model="props.scope[props.field.name]" :field="props.field" />

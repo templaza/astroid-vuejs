@@ -1,8 +1,8 @@
 <script setup>
 import axios from "axios";
-import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount} from "vue";
+import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount, onMounted, onBeforeUnmount} from "vue";
 import Layout from "./Layout.vue";
-const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts']);
+const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts', 'update:hasUnsaved']);
 const props = defineProps({
     modelValue: { type: String, default: '' },
     field: { type: Object, default: null },
@@ -98,12 +98,36 @@ watch(layout, (newText) => {
     }
     if (selected_layout.value !== '' && newText !== layouts.value[selected_layout.value].data) {
         layouts.value[selected_layout.value].data = newText;
+        if (!userTouched) {
+            // The builder completes missing values when it opens a layout: that is not an edit
+            return;
+        }
         layouts.value[selected_layout.value].status = 'updated';
         if (isMain) {
             emit('update:layoutSaved', false);
         }
     }
 })
+
+// Only changes made after the user touched the page since a layout was opened count as edits
+let userTouched = false;
+function markUserTouched() {
+    userTouched = true;
+}
+onMounted(() => {
+    document.addEventListener('pointerdown', markUserTouched, true);
+    document.addEventListener('keydown', markUserTouched, true);
+});
+onBeforeUnmount(() => {
+    document.removeEventListener('pointerdown', markUserTouched, true);
+    document.removeEventListener('keydown', markUserTouched, true);
+});
+
+// Tell the manager when a layout has edits that were not saved to its file yet
+const hasUnsaved = computed(() => Object.keys(layouts.value).some(name => layouts.value[name] && layouts.value[name].status === 'updated'));
+watch(hasUnsaved, (state) => {
+    emit('update:hasUnsaved', state);
+});
 
 // Edit request coming from a sublayout element in the Layout Builder
 const sublayoutEdit = inject('sublayoutEdit', null);
@@ -138,6 +162,7 @@ function openLayout(filename) {
             default_layout.value = layouts.value[filename].data;
         }
     }
+    userTouched = false;
     selected_layout.value = filename;
     editItem.value = true;
 }
