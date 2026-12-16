@@ -98,12 +98,29 @@ watch(layout, (newText) => {
         emit('update:modelValue', newText);
     }
     if (selected_layout.value !== '' && newText !== layouts.value[selected_layout.value].data) {
-        layouts.value[selected_layout.value].data = newText;
+        const entry = layouts.value[selected_layout.value];
+        entry.data = newText;
         if (!userTouched) {
             // The builder completes missing values when it opens a layout: that is not an edit
+            if (entry.status !== 'updated') {
+                entry.clean = newText;
+            }
             return;
         }
-        layouts.value[selected_layout.value].status = 'updated';
+        if (typeof entry.clean !== 'undefined' && newText === entry.clean) {
+            // Back to the content as it was opened or saved (for example after undo)
+            if (entry.status === 'updated') {
+                entry.status = entry.cleanStatus || 'loaded';
+                if (isMain && !Object.keys(layouts.value).some(name => layouts.value[name].status === 'updated')) {
+                    emit('update:layoutSaved', true);
+                }
+            }
+            return;
+        }
+        if (entry.status !== 'updated') {
+            entry.cleanStatus = entry.status;
+        }
+        entry.status = 'updated';
         if (isMain) {
             emit('update:layoutSaved', false);
         }
@@ -162,6 +179,9 @@ function openLayout(filename) {
         if (formInfo.default) {
             default_layout.value = layouts.value[filename].data;
         }
+    }
+    if (layouts.value[filename].status !== 'updated') {
+        layouts.value[filename].clean = layouts.value[filename].data;
     }
     userTouched = false;
     selected_layout.value = filename;
@@ -294,6 +314,7 @@ function handleSaveResponse(responseData, action) {
             thumbnail: responseData.data.thumbnail,
             layout: formInfo.layout,
             data: layout.value,
+            clean: layout.value,
             status: 'saved'
         };
         selected_layout.value = responseData.data.name;
