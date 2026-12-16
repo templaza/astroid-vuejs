@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUpdated, ref, inject, reactive } from 'vue';
+import { onMounted, onUpdated, ref, inject, reactive, computed } from 'vue';
 import { askConfirm, showAlert } from "../../services/dialog.js";
 import axios from "axios";
 import DropZone from './DropZone.vue';
@@ -59,7 +59,7 @@ function generateData(json = null) {
     _showMediaContent.value.push({
       id: 'go-back',
       icon: 'fas fa-left-long',
-      name: 'Go back',
+      name: t('ASTROID_MANAGER_GO_BACK', 'Go back'),
       type: 'back'
     })
   }
@@ -109,8 +109,8 @@ async function callAjax() {
         if (Array.isArray(response.data) && response.data[0] && response.data[0].error === false && response.data[0].data.status === 'success') {
             response.data[0].data.data = JSON.parse(response.data[0].data.data);
             generateData(response.data[0].data.data);
-            _isloading.value = false;
         }
+        _isloading.value = false;
     } else {
         let url = constant.base_url + '/index.php?option=com_ajax&astroid=media&action=library&asset=com_templates&ts='+Date.now();
         if (process.env.NODE_ENV === 'development') {
@@ -126,8 +126,8 @@ async function callAjax() {
         }).then(function (response) {
             if (response.data.status === 'success') {
                 generateData(response.data.data);
-                _isloading.value = false;
             }
+            _isloading.value = false;
         }).catch(function (error) {
             // handle error
             console.log(error);
@@ -165,21 +165,19 @@ function clearMedia() {
 
 const _uploadForm = ref(false);
 const _clickUpload = ref(false);
-const _uploadBtnText = ref('Upload');
+const _uploadBtnText = computed(() => _uploadForm.value ? t('ASTROID_MANAGER_CLICK_TO_UPLOAD', 'Click to Upload') : t('ASTROID_MANAGER_UPLOAD', 'Upload'));
 function uploadFile() {
   if (_uploadForm.value === true) {
     _clickUpload.value = true;
   } else {
     _uploadForm.value = true;
     _clickUpload.value = false;
-    _uploadBtnText.value = 'Click to Upload';
   }
 }
 
 function uploadReset() {
   _uploadForm.value = false;
   _clickUpload.value = false;
-  _uploadBtnText.value = 'Upload';
   callAjax();
 }
 
@@ -283,8 +281,20 @@ async function rename() {
     }
 }
 
+// Only real files and folders count; the "Go back" tile is navigation
+const _isEmptyFolder = computed(() => !_isloading.value && _showMediaContent.value.filter(item => item.type !== 'back').length === 0);
+function submitEditItem() {
+    if (editItem.value === 'createfolder') {
+        createFolder();
+    } else {
+        rename();
+    }
+}
 async function remove(item) {
-    if (!(await askConfirm(t('ASTROID_MANAGER_DELETE_MEDIA_CONFIRM', 'This item will be deleted. This cannot be undone.'), { confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true }))) {
+    const question = item.name
+        ? t('ASTROID_MANAGER_DELETE_MEDIA_NAMED', '“%s” will be deleted. This cannot be undone.', item.name)
+        : t('ASTROID_MANAGER_DELETE_MEDIA_CONFIRM', 'This item will be deleted. This cannot be undone.');
+    if (!(await askConfirm(question, { confirmText: t('ASTROID_MANAGER_DELETE', 'Delete'), danger: true }))) {
         return false;
     }
 
@@ -342,26 +352,30 @@ async function remove(item) {
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-folder"></i> / {{ _showDirLocation.join(' / ') }}</h5>
+                    <h5 class="modal-title"><i class="fas fa-folder" aria-hidden="true"></i> / {{ _showDirLocation.join(' / ') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('ASTROID_MANAGER_CLOSE', 'Close')" :id="props.field.input.id+'close'"></button>
                 </div>
                 <div class="modal-body p-3">
                     <div v-if="!_uploadForm" class="row row-cols-2 row-cols-lg-4 row-cols-xl-5 gx-3 gy-2">
-                        <div v-if="!_isloading" v-for="item in _showMediaContent" :key="item.id" class="col p-4 text-center media-item">
-                            <div class="card card-default media-icon justify-content-center align-items-center border" :class="item.type+`-type`" @click="selectMedia(item)">
-                                <i v-if="(item.type === 'folder' || item.type ==='back') && item.icon !== undefined && item.icon" :class="item.icon" class="as-system-icon fa-3x"></i>
-                                <img v-else-if="(item.type === 'image' && item.path !== undefined && item.path)" :src="item.path" class="img-fluid" :alt="item.name" />
-                                <i v-else-if="item.type === 'video'" class="fa-solid fa-video fa-3x"></i>
+                        <div v-for="item in (_isloading ? [] : _showMediaContent)" :key="item.id" class="col p-4 text-center media-item">
+                            <div class="card card-default media-icon justify-content-center align-items-center border" :class="[item.type+`-type`, {'is-current': item.path_relative !== undefined && item.type !== 'folder' && item.path_relative === modelValue}]" role="button" tabindex="0" :title="item.name" :aria-label="item.name" @click="selectMedia(item)" @keydown.enter.prevent="selectMedia(item)" @keydown.space.prevent="selectMedia(item)">
+                                <i v-if="(item.type === 'folder' || item.type ==='back') && item.icon !== undefined && item.icon" :class="item.icon" class="as-system-icon fa-3x" aria-hidden="true"></i>
+                                <img v-else-if="(item.type === 'image' && item.path !== undefined && item.path)" :src="item.path" class="img-fluid" :alt="item.name" loading="lazy" />
+                                <i v-else-if="item.type === 'video'" class="fa-solid fa-video fa-3x" aria-hidden="true"></i>
                             </div>
                             <div v-if="item.name !== undefined && item.name">
-                                <div class="form-text">{{ item.name }}</div>
+                                <div class="form-text text-truncate" :title="item.name">{{ item.name }}</div>
                                 <ul v-if="item.type !== 'back'" class="nav toolbox justify-content-center">
                                     <li class="nav-item"><a class="nav-link position-relative px-2" href="#" :title="t('ASTROID_MANAGER_RENAME', 'Rename')" @click.prevent="initFormEdit('rename', item)" :data-bs-target="`#`+props.field.input.id+`edit_item_dialog`" data-bs-toggle="modal"><i class="fa-solid fa-pencil"></i><span class="position-absolute top-100 start-50 translate-middle form-text">{{ t('ASTROID_MANAGER_RENAME', 'Rename') }}</span></a></li>
                                     <li class="nav-item"><a class="nav-link position-relative px-2" href="#" :title="t('ASTROID_MANAGER_REMOVE', 'Remove')" @click.prevent="remove(item)"><i class="fa-solid fa-trash"></i><span class="position-absolute top-100 start-50 translate-middle form-text">{{ t('ASTROID_MANAGER_DELETE', 'Delete') }}</span></a></li>
                                 </ul>
                             </div>
                         </div>
-                        <div v-else class="loading d-flex justify-content-center flex-column w-100" style="align-items: center;">
+                        <div v-if="_isEmptyFolder" class="media-empty text-body-secondary text-center w-100 py-4">
+                            <i class="fa-regular fa-folder-open fa-2x mb-2 d-block" aria-hidden="true"></i>
+                            {{ t('ASTROID_MANAGER_EMPTY_FOLDER', 'This folder is empty. Upload a file or create a folder.') }}
+                        </div>
+                        <div v-if="_isloading" class="loading d-flex justify-content-center flex-column w-100" style="align-items: center;">
                             <i class="fa-solid fa-basketball fa-bounce fa-3x" style="--fa-bounce-land-scale-x: 1.2;--fa-bounce-land-scale-y: .8;--fa-bounce-rebound: 5px;"></i>
                             <div class="fa-beat-fade mt-3" style="--fa-beat-fade-opacity: 0.1; --fa-beat-fade-scale: 1.05;">{{ t('ASTROID_MANAGER_LOADING', 'Loading...') }}</div>
                         </div>
@@ -387,12 +401,12 @@ async function remove(item) {
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">{{ (editItem === `createfolder` ? 'Create New Folder': 'Rename') }}</h5>
+                    <h5 class="modal-title">{{ (editItem === `createfolder` ? t('ASTROID_MANAGER_CREATE_NEW_FOLDER', 'Create New Folder') : t('ASTROID_MANAGER_RENAME', 'Rename')) }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="t('ASTROID_MANAGER_CLOSE', 'Close')"></button>
                 </div>
                 <div class="modal-body p-3">
-                    <label :for="props.field.input.id + `folder_name`" class="form-label">{{ (editItem === `createfolder` ? 'Folder Name': 'Enter new name') }}</label>
-                    <input type="text" ref="newFolderInput" class="form-control" v-model="newFolderName" :id="props.field.input.id + `folder_name`" :placeholder="t('ASTROID_MANAGER_ENTER_ITEM_NAME', 'Enter Item name')">
+                    <label :for="props.field.input.id + `folder_name`" class="form-label">{{ (editItem === `createfolder` ? t('ASTROID_MANAGER_FOLDER_NAME', 'Folder Name') : t('ASTROID_MANAGER_ENTER_NEW_NAME', 'Enter new name')) }}</label>
+                    <input type="text" ref="newFolderInput" class="form-control" v-model="newFolderName" :id="props.field.input.id + `folder_name`" :placeholder="t('ASTROID_MANAGER_ENTER_ITEM_NAME', 'Enter Item name')" @keydown.enter.prevent="submitEditItem">
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-sm btn-as btn-as-light" :id="props.field.input.id+`close_edit_item_dialog`" :data-bs-target="`#`+props.field.input.id+`modal`" @click.prevent="" data-bs-toggle="modal">{{ t('ASTROID_MANAGER_CANCEL', 'Cancel') }}</button>

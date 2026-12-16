@@ -1,30 +1,67 @@
 .add-preset {
     cursor: pointer;
     min-height: 250px;
-    &:hover {
+    color: var(--bs-body-color);
+    border-style: dashed;
+    &:hover, &:focus-visible {
         background-color: rgba(86, 86, 86, 0.1);
+        border-color: var(--as-violet);
     }
 }
 .add-preset-cta {
     cursor: pointer;
     min-height: 150px;
-    &:hover {
+    color: var(--bs-body-color);
+    &:hover, &:focus-visible {
         background-color: rgba(86, 86, 86, 0.1);
+        border-color: var(--as-violet);
     }
 }
 .preset-keyword {
     min-height: 168px;
     font-size: 3rem;
+    // The placeholder colours are light in both colour modes
+    color: #212529;
 }
 .preset-toolbar {
     position: absolute;
     top: 15px;
     right: 15px;
+    display: flex;
+    gap: .5rem;
     opacity: 0;
-    transition: all 0.3s ease-out;
+    transition: opacity 0.3s ease-out;
+}
+.preset-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: .8125rem;
+    color: #fff;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 .125rem .375rem rgba(0, 0, 0, .2);
+    transition: transform .15s ease-in-out;
+    &:hover, &:focus-visible {
+        transform: scale(1.1);
+    }
+}
+.preset-action-export {
+    background-color: var(--as-violet-bg);
+}
+.preset-action-delete {
+    background-color: var(--bs-danger);
 }
 .preset-item {
-    &:hover {
+    &:hover, &:focus-within {
+        .preset-toolbar {
+            opacity: 1;
+        }
+    }
+    @media (hover: none) {
         .preset-toolbar {
             opacity: 1;
         }
