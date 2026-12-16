@@ -518,6 +518,7 @@ const DEVICES = computed(() => {
 });
 const deviceCode = ref('');
 const device = computed(() => DEVICES.value.find(item => item.code === deviceCode.value) || DEVICES.value[0]);
+const widestShown = computed(() => DEVICES.value.every(item => SCREEN_WIDTHS[item.code] <= SCREEN_WIDTHS[device.value.code]));
 const canvas = ref(null);
 const room = ref(0);
 let roomWatch = null;
@@ -536,8 +537,7 @@ watch(canvas, element => {
 // so that the page is laid out as on that screen.
 const frameStyle = computed(() => {
     const width = SCREEN_WIDTHS[device.value.code];
-    const widest = DEVICES.value.every(item => SCREEN_WIDTHS[item.code] <= width);
-    if (room.value <= 0 || (widest && room.value >= width)) {
+    if (room.value <= 0 || (widestShown.value && room.value >= width)) {
         return null;
     }
     if (width <= room.value) {
@@ -576,7 +576,7 @@ function act(name, path) {
     } else if (name === 'addRow' && node) {
         asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, path, undefined, ops.newRow(grid)); restructured('', added); } };
     } else if (name === 'grid' && node) {
-        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, device.value.code)) restructured(''); } };
+        asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, device.value.code, !widestShown.value)) restructured(''); } };
     } else if (name === 'addElement' && node) {
         // A new element opens its settings, as it does in the Layout Builder (a sub layout has none).
         asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
