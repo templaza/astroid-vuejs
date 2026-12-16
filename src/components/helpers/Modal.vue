@@ -34,7 +34,7 @@ const titleLabel = computed(() => {
     if (title.indexOf('<') === -1) {
         return title;
     }
-    const doc = new DOMParser().parseFromString(title, 'text/html');
+    const doc = new DOMParser().parseFromString(title.replace(/<(br|\/p|\/div|\/h[1-6]|\/li)\b[^>]*>/gi, ' $&'), 'text/html');
     return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
 });
 
