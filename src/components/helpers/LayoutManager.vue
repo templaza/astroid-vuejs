@@ -5,6 +5,7 @@ import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount, onMoun
 import Layout from "./Layout.vue";
 import { useT } from "../../services/language.js";
 import { notify, notifyError } from "../../services/notify.js";
+import { setupLayoutLock, checkoutLayout, checkinLayout } from "../../services/layoutLock.js";
 const t = useT();
 const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts', 'update:hasUnsaved']);
 const props = defineProps({
@@ -21,6 +22,16 @@ const language  =   inject('language', []);
 const utilities =   inject('utilities');
 const api       =   inject('api');
 const isMain    =   props.type === 'main_layouts';
+setupLayoutLock(constant);
+// Somebody else is editing the layout of this template style: it can be read but not saved
+const lockNote  =   ref('');
+// Give the lock of a layout back, unless it still has edits that were not saved
+function releaseLayout(name) {
+    if (name === '' || (typeof layouts.value[name] !== 'undefined' && layouts.value[name].status === 'updated')) {
+        return;
+    }
+    checkinLayout(props.type, name);
+}
 const items     =   ref([]);
 const layout    =   ref('{"sections":[]}');
 const layouts   =   ref({});
@@ -75,6 +86,12 @@ onBeforeMount(() => {
         }
     }
     callAjax();
+    if (isMain && (props.modelValue === '' || isInlineLayout.value)) {
+        // The layout is kept inside the template style: check that one out
+        checkoutLayout('style', constant.template_id).then((lock) => {
+            lockNote.value = lock.ok ? '' : lock.message;
+        });
+    }
 })
 
 onUpdated(()=>{
@@ -237,7 +254,14 @@ async function editLayout(filename = '') {
         if (selected_layout.value === '' && (isMain || editItem.value) && !(await askConfirm(t('ASTROID_MANAGER_SWITCH_LAYOUT_CONFIRM', 'Your current layout has not been saved. Switch to "%s" anyway?', filename), { confirmText: t('ASTROID_MANAGER_SWITCH_LAYOUT', 'Switch layout') }))) {
             return true;
         }
+        // Nobody else can edit the layout while it is open here
+        const lock = await checkoutLayout(props.type, filename);
+        if (!lock.ok) {
+            showAlert(lock.message);
+            return true;
+        }
         if (filename !== selected_layout.value) {
+            releaseLayout(selected_layout.value);
             resetThumbnailInput();
         }
         if (typeof layouts.value[filename] !== 'undefined' && utilities.isJsonString(layouts.value[filename].data)) {
@@ -265,6 +289,7 @@ async function editLayout(filename = '') {
             });
         }
     } else {
+        releaseLayout(selected_layout.value);
         reloadLayout.value = true;
         resetValues();
         selected_layout.value = '';
@@ -341,6 +366,9 @@ function handleSaveResponse(responseData, action) {
             });
             callAjax();
         } else if (action !== 'apply') {
+            // Saved and closed: others can edit it again
+            checkinLayout(props.type, formInfo.name);
+            checkinLayout(props.type, responseData.data.name);
             editItem.value = false;
             resetValues();
             callAjax();
@@ -635,6 +663,7 @@ function importLayout() {
     reader.readAsText(file);
 }
 function cancelLayout() {
+    releaseLayout(formInfo.name);
     editItem.value = false;
     resetValues();
     callAjax();
@@ -758,6 +787,7 @@ function isSystemLayout(name) {
                     </div>
                 </div>
             </div>
+            <div v-if="isInlineLayout && lockNote !== ''" class="alert alert-warning mt-3" role="alert" data-note="layout-locked"><i class="fa-solid fa-lock me-2" aria-hidden="true"></i>{{ lockNote }}</div>
             <div class="position-relative">
                 <Layout v-model="layout" :source="isMain ? `root` : props.type" :presetUpdated="reloadLayout" :colorMode="props.colorMode" :layoutType="isMain ? formInfo.layout : ``" @update:Preset="state => (reloadLayout = state)" @update:subLayouts="emit('update:subLayouts')" :field="{
                 id: props.field.id,
