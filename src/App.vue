@@ -78,7 +78,35 @@ onMounted(() => {
     window.addEventListener('scroll', onScroll, {passive: true});
     window.addEventListener('keydown', onKeydown);
     nextTick(updateActiveGroup);
+    // Back from the Front-end Builder: show the page it was opened from.
+    const left = /[?&]view=builder(&|$)/.test(document.referrer) ? recalledPage() : null;
+    if (left !== null) {
+        pageActive(left.page, left.group);
+    }
 })
+
+// The page that is shown is remembered for this browser tab, per template style.
+const PAGE_KEY = 'astroid.options.page.' + (new URLSearchParams(window.location.search).get('id') || '');
+function rememberPage() {
+    try {
+        const page = activePage.value;
+        window.sessionStorage.setItem(PAGE_KEY, JSON.stringify({ page: page, group: isTabPage(page) ? fieldSet_tabs.value[page] : (activeGroup.value || null) }));
+    } catch (error) {
+        // no storage: the first page is shown
+    }
+}
+function recalledPage() {
+    try {
+        const kept = JSON.parse(window.sessionStorage.getItem(PAGE_KEY) || 'null');
+        const fieldSet = kept && typeof kept.page === 'string' ? astroid_config.astroid_content.find(item => item.name === kept.page) : null;
+        if (!fieldSet) {
+            return null;
+        }
+        return { page: kept.page, group: typeof kept.group === 'string' && typeof fieldSet.childs[kept.group] !== 'undefined' ? kept.group : null };
+    } catch (error) {
+        return null;
+    }
+}
 
 onBeforeUnmount(() => {
     window.removeEventListener('scroll', onScroll);
@@ -127,6 +155,7 @@ function updateActiveGroup() {
         }
     }
     activeGroup.value = current;
+    rememberPage();
 }
 
 function pageActive(pgIndex, group = null, field = null) {
@@ -138,6 +167,7 @@ function pageActive(pgIndex, group = null, field = null) {
     if (group !== null && isTabPage(pgIndex) && typeof fieldSet_tabs.value[pgIndex] !== 'undefined') {
         fieldSet_tabs.value[pgIndex] = group;
     }
+    rememberPage();
     setTimeout(function () {
         const fieldEl = field !== null ? document.getElementById('as-field-' + field) : null;
         const groupEl = group !== null ? document.querySelector('.as-page.d-block > .as-content[data-group="' + group + '"]') : null;
