@@ -62,7 +62,11 @@ const t = Object.assign({
     toggle: 'Show or hide the element',
     drag: 'Drag to move',
     emptyColumn: 'Empty column',
-    newSection: 'Astroid Section'
+    newSection: 'Astroid Section',
+    sublayoutEdit: 'Edit sub layout',
+    sublayoutHelp: 'This block is a sub layout. Its content is edited on its own, and a change shows in every layout that includes it.',
+    sublayoutSaveFirst: 'Save the changes to this layout before the sub layout is opened?',
+    sublayoutTitle: 'Sub layout: %s'
 }, config.text || {});
 
 provide('theme', ref(config.theme === 'dark' ? 'dark' : 'light'));
@@ -355,6 +359,15 @@ function onMessage(event) {
             tellSelection(true);
         }
     } else if (data.type === 'select' && data.element) {
+        // A click inside a sub layout that the layout includes selects the element that includes it.
+        const host = data.element.host;
+        if (!own(data.element) && host && host.type === 'sublayout' && own(host) && nodeAt(host.path)) {
+            if (notice.value && notice.value.type === 'info') {
+                notice.value = null;
+            }
+            select(host.path, false);
+            return;
+        }
         if (!own(data.element)) {
             notice.value = { type: 'info', text: (data.element.layout !== '' && data.element.layoutType !== 'page' ? t.foreign : t.foreignPage).replace('%s', data.element.layout) };
             return;
@@ -750,7 +763,7 @@ function act(name, path) {
         asking.value = { what: 'grid', then: grid => { if (ops.setGrid(node, grid, device.value.code, !widestShown.value)) restructured(''); } };
     } else if (name === 'addElement' && node) {
         // A new element opens its settings, as it does in the Layout Builder (a sub layout has none).
-        asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
+        asking.value = { what: 'element', then: addon => { const added = ops.insertAt(layout.value, path, undefined, ops.newElement(addon)); restructured(added, added); } };
     } else if (name === 'duplicate' && node && canDuplicate(path, node)) {
         restructured('', ops.duplicateAt(layout.value, path));
     } else if (name === 'remove' && node) {
@@ -783,7 +796,7 @@ function pageAction(name, path) {
             settle();
             asking.value = kind === 'row'
                 ? { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, parent, next, ops.newRow(grid)); restructured('', added); } }
-                : { what: 'element', then: addon => { const added = ops.insertAt(layout.value, parent, next, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
+                : { what: 'element', then: addon => { const added = ops.insertAt(layout.value, parent, next, ops.newElement(addon)); restructured(added, added); } };
         }
         return;
     }
@@ -879,7 +892,7 @@ function pickElement(addon) {
         place = { parent: section + '/0/0', index: undefined };
     }
     const added = ops.insertAt(layout.value, place.parent, place.index, ops.newElement(addon));
-    restructured(addon.type === 'sublayout' ? '' : added, added);
+    restructured(added, added);
 }
 // An element of the list can also be dragged into the page. The pointer stays with this window
 // while its button is held, so the page is told where it is and marks the place of the drop.
@@ -956,7 +969,7 @@ function dropElement(to, place) {
     }
     settle();
     const added = ops.insertAt(layout.value, inside ? to : ops.parentOf(to), inside ? undefined : ops.indexOf(to) + (place === 'after' ? 1 : 0), ops.newElement(addon));
-    restructured(addon.type === 'sublayout' ? '' : added, added);
+    restructured(added, added);
 }
 // The + of the bar: show the elements, whatever the side shows now.
 function showElements() {
@@ -1086,6 +1099,42 @@ async function discard() {
         busy.value = false;
     }
 }
+// A sub layout is edited on its own: leave this layout, saved if the editor wishes, and open the
+// sub layout. Closing that leads back here.
+const sublayoutOf = node => {
+    const param = node && node.type === 'sublayout' && Array.isArray(node.params) ? node.params.find(item => item && item.name === 'source') : null;
+    return param && typeof param.value === 'string' ? param.value : '';
+};
+const sublayoutTitle = node => {
+    const param = node && Array.isArray(node.params) ? node.params.find(item => item && item.name === 'title') : null;
+    return param && typeof param.value === 'string' && param.value !== '' ? param.value : sublayoutOf(node);
+};
+async function editSublayout() {
+    const name = sublayoutOf(selectedNode.value);
+    if (name === '' || typeof config.sublayout !== 'string' || busy.value) {
+        return;
+    }
+    if (state.value === 'ready') {
+        if (dirty.value) {
+            if (!await askConfirm(t.sublayoutSaveFirst, { confirmText: t.save })) {
+                return;
+            }
+            await save();
+            if (dirty.value) {
+                return;
+            }
+        }
+        busy.value = true;
+        try {
+            await flush();
+            await post('close');
+        } catch (error) {
+            // Leaving anyway: an administrator can check the layout in.
+        }
+    }
+    leaving = true;
+    window.location.href = config.sublayout.replace('__NAME__', encodeURIComponent(name));
+}
 async function close() {
     if (state.value === 'ready') {
         if (dirty.value && !await askConfirm(t.closeConfirm, { confirmText: t.closeDiscard, danger: true })) {
@@ -1191,9 +1240,15 @@ onBeforeUnmount(() => {
         <div class="as-builder-body">
             <aside ref="side" class="as-builder-side">
                 <template v-if="state === 'ready'">
-                    <BuilderPanel v-if="selectedNode && selectedForm" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
+                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
-                        <p v-if="selectedNode" class="alert alert-warning m-3">{{ t.noSettings }}</p>
+                        <div v-if="selectedNode && sublayoutOf(selectedNode) !== ''" class="as-builder-sublayout" data-part="sublayout">
+                            <button type="button" class="as-builder-back" @click="deselect">&larr; {{ t.structure }}</button>
+                            <h2>{{ t.sublayoutTitle.replace('%s', sublayoutTitle(selectedNode)) }}</h2>
+                            <p>{{ t.sublayoutHelp }}</p>
+                            <button type="button" class="btn btn-as btn-as-primary w-100" data-action="edit-sublayout" :disabled="busy" @click="editSublayout">{{ t.sublayoutEdit }}</button>
+                        </div>
+                        <p v-else-if="selectedNode" class="alert alert-warning m-3">{{ t.noSettings }}</p>
                         <div class="as-builder-tabs" role="tablist">
                             <button type="button" role="tab" data-tab="elements" :class="{ active: sideTab === 'elements' }" :aria-selected="sideTab === 'elements' ? 'true' : 'false'" @click="sideTab = 'elements'">{{ t.elements }}</button>
                             <button type="button" role="tab" data-tab="structure" :class="{ active: sideTab === 'structure' }" :aria-selected="sideTab === 'structure' ? 'true' : 'false'" @click="sideTab = 'structure'">{{ t.structure }}</button>
