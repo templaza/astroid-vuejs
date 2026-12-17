@@ -7,6 +7,7 @@ import { translate } from './services/language.js';
 import { askConfirm, setDialogLabels } from './services/dialog.js';
 import { setNotifyLabels } from './services/notify.js';
 import * as ops from './services/builderLayout.js';
+import BuilderElements from './components/builder/BuilderElements.vue';
 import BuilderPanel from './components/builder/BuilderPanel.vue';
 import BuilderTree from './components/builder/BuilderTree.vue';
 import LayoutGrid from './components/helpers/LayoutGrid.vue';
@@ -37,6 +38,15 @@ const config = props.config;
 const t = Object.assign({
     undo: 'Undo',
     moveUp: 'Move up',
+    elements: 'Elements',
+    elementsSearch: 'Search elements…',
+    elementsNone: 'No element matches your search.',
+    elementsSublayouts: 'Sub layouts',
+    addHere: 'A click adds the element to: %s',
+    addNew: 'A click adds the element to a new section at the end of the page.',
+    collapseAll: 'Collapse all',
+    expandAll: 'Expand all',
+    toggleSection: 'Show or hide what is in this section',
     previewPage: 'Page: %s',
     previewAlone: 'Shown on its own: this page does not use the layout',
     previewNoArticle: 'No published article uses this layout yet, so there is nothing to show',
@@ -97,6 +107,44 @@ const historyAt = ref(-1);
 let previewUrl = '';
 let renewTimer = null;
 let treeScroll = 0;
+// What the side shows while no part is selected: the elements to add, or the structure.
+const sideTab = ref('elements');
+// The part that was selected last: a new element goes next to it.
+const lastTarget = ref('');
+// The sections whose content is folded away in the structure list.
+const folded = ref(new WeakSet());
+const foldCount = ref(0);
+function isFolded(node) {
+    return foldCount.value >= 0 && folded.value.has(node);
+}
+function fold(node, on) {
+    if (on) {
+        folded.value.add(node);
+    } else {
+        folded.value.delete(node);
+    }
+    foldCount.value++;
+}
+function foldAll(on) {
+    ((layout.value && layout.value.sections) || []).forEach(section => {
+        if (on) {
+            folded.value.add(section);
+        } else {
+            folded.value.delete(section);
+        }
+    });
+    foldCount.value++;
+}
+const allFolded = computed(() => {
+    const sections = (layout.value && layout.value.sections) || [];
+    return foldCount.value >= 0 && sections.length > 0 && sections.every(section => folded.value.has(section));
+});
+function unfoldAt(path) {
+    const section = path !== '' ? nodeAt(String(path).split('/')[0]) : null;
+    if (section && folded.value.has(section)) {
+        fold(section, false);
+    }
+}
 let reveal = '';
 let historyTimer = null;
 let baseline = null;               // the saved layout as text, or null when the draft was resumed
@@ -340,6 +388,12 @@ function onMessage(event) {
             return;
         }
         pageMove(data.element.path, String(data.to.path), data.place);
+    } else if (data.type === 'dropped' && data.to) {
+        if (own(data.to)) {
+            dropElement(String(data.to.path), data.place);
+        } else {
+            dropping = null;
+        }
     } else if (data.type === 'shortcut') {
         if (data.name === 'undo') {
             undo();
@@ -397,6 +451,8 @@ function select(path, inFrame) {
         nextTick(() => { if (side.value) side.value.scrollTop = 0; });
     }
     selected.value = path;
+    lastTarget.value = path;
+    unfoldAt(path);
     panelKey.value++;
     tellSelection(inFrame);
 }
@@ -562,6 +618,10 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(naviga
 const undoHint = (t.undo || 'Undo') + ' (' + (isMac ? '\u2318Z' : 'Ctrl+Z') + ')';
 const redoHint = (t.redo || 'Redo') + ' (' + (isMac ? '\u21e7\u2318Z' : 'Ctrl+Y') + ')';
 function onKey(event) {
+    if (event.key === 'Escape' && grab) {
+        endGrab(false);
+        return;
+    }
     if (event.key === 'Escape' && asking.value) {
         event.preventDefault();
         answer(null);
@@ -604,6 +664,9 @@ function restructured(path, show) {
         treeScroll = side.value.scrollTop;
     }
     selected.value = path && nodeAt(path) ? path : '';
+    // The parts have new places: what was selected last is known again only when it is selected.
+    lastTarget.value = selected.value !== '' ? selected.value : (show && nodeAt(show) ? show : '');
+    unfoldAt(show || selected.value);
     panelKey.value++;
     scheduleDraft();
     // A new part may be outside the view: bring it in, in the list now and in the page once the
@@ -771,6 +834,146 @@ function pageMove(path, to, place) {
         restructured(moved, moved);
     }
 }
+// ---- adding an element from the list of elements ---------------------------------------------
+
+// The column a new element goes to, and its place there: next to the part selected last.
+function addPlace() {
+    const path = lastTarget.value;
+    const node = path !== '' ? nodeAt(path) : null;
+    if (!node) {
+        return null;
+    }
+    const kind = kindOf(path);
+    if (kind === 'element') {
+        return { parent: ops.parentOf(path), index: ops.indexOf(path) + 1 };
+    }
+    if (kind === 'column') {
+        return { parent: path, index: undefined };
+    }
+    const column = kind === 'row' ? path + '/0' : path + '/0/0';
+    return nodeAt(column) ? { parent: column, index: undefined } : null;
+}
+const addWhere = computed(() => {
+    const place = panelKey.value >= 0 ? addPlace() : null;
+    if (!place) {
+        return t.addNew;
+    }
+    const names = [];
+    const parts = place.parent.split('/');
+    const section = nodeAt(parts[0]);
+    if (section) {
+        names.push(titleOf(section) || labelOf(parts[0], section));
+    }
+    names.push(labelOf(place.parent, nodeAt(place.parent)) + ' ' + (parseInt(parts[2], 10) + 1));
+    return t.addHere.replace('%s', names.join(' / '));
+});
+function pickElement(addon) {
+    if (state.value !== 'ready' || busy.value || !addon || grabbed) {
+        return;
+    }
+    settle();
+    let place = addPlace();
+    if (!place) {
+        // Nothing to add to: the element gets a section of its own.
+        const section = ops.insertAt(layout.value, '', undefined, ops.newSection([12], t.newSection));
+        place = { parent: section + '/0/0', index: undefined };
+    }
+    const added = ops.insertAt(layout.value, place.parent, place.index, ops.newElement(addon));
+    restructured(addon.type === 'sublayout' ? '' : added, added);
+}
+// An element of the list can also be dragged into the page. The pointer stays with this window
+// while its button is held, so the page is told where it is and marks the place of the drop.
+let grab = null;         // { addon, x, y, active }
+let grabbed = false;     // a drag just ended: the click that follows adds nothing
+const ghost = ref(null); // { title, x, y }: what follows the pointer
+function grabElement(addon, event) {
+    if (state.value !== 'ready' || busy.value || interact.value || event.button !== 0 || event.isPrimary === false) {
+        return;
+    }
+    grab = { addon, x: event.clientX, y: event.clientY, active: false };
+    window.addEventListener('pointermove', onGrabMove, true);
+    window.addEventListener('pointerup', onGrabEnd, true);
+    window.addEventListener('pointercancel', onGrabCancel, true);
+}
+// Where the pointer is in the page of the frame, or null beside it.
+function inFrame(event) {
+    const rect = frame.value ? frame.value.getBoundingClientRect() : null;
+    if (!rect || event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom || rect.width === 0) {
+        return null;
+    }
+    const scale = rect.width / (frame.value.offsetWidth || rect.width);
+    return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+}
+function onGrabMove(event) {
+    if (!grab) {
+        return;
+    }
+    if (!grab.active && Math.abs(event.clientX - grab.x) + Math.abs(event.clientY - grab.y) > 6) {
+        grab.active = true;
+        document.documentElement.classList.add('as-builder-grabbing');
+    }
+    if (!grab.active) {
+        return;
+    }
+    event.preventDefault();
+    ghost.value = { title: grab.addon.title, x: event.clientX, y: event.clientY };
+    const at = inFrame(event);
+    tell({ type: 'dragover', x: at ? at.x : -1, y: at ? at.y : -1, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType });
+}
+function endGrab(drop) {
+    window.removeEventListener('pointermove', onGrabMove, true);
+    window.removeEventListener('pointerup', onGrabEnd, true);
+    window.removeEventListener('pointercancel', onGrabCancel, true);
+    const done = grab;
+    grab = null;
+    ghost.value = null;
+    document.documentElement.classList.remove('as-builder-grabbing');
+    if (!done || !done.active) {
+        return;
+    }
+    // The page answers a drop with the place; the element is added then.
+    dropping = drop ? done.addon : null;
+    tell({ type: 'dragend', drop: drop });
+    grabbed = true;
+    setTimeout(() => { grabbed = false; }, 0);
+}
+function onGrabEnd(event) {
+    endGrab(grab !== null && grab.active && inFrame(event) !== null);
+}
+function onGrabCancel() {
+    endGrab(false);
+}
+let dropping = null;
+function dropElement(to, place) {
+    const addon = dropping;
+    dropping = null;
+    if (!addon || state.value !== 'ready' || busy.value || !nodeAt(to)) {
+        return;
+    }
+    const inside = place === 'inside';
+    if (inside ? kindOf(to) !== 'column' : (kindOf(to) !== 'element' || (place !== 'before' && place !== 'after'))) {
+        return;
+    }
+    settle();
+    const added = ops.insertAt(layout.value, inside ? to : ops.parentOf(to), inside ? undefined : ops.indexOf(to) + (place === 'after' ? 1 : 0), ops.newElement(addon));
+    restructured(addon.type === 'sublayout' ? '' : added, added);
+}
+// The + of the bar: show the elements, whatever the side shows now.
+function showElements() {
+    if (selected.value !== '') {
+        deselect();
+    }
+    sideTab.value = 'elements';
+    nextTick(() => {
+        if (side.value) {
+            side.value.scrollTop = 0;
+            const box = side.value.querySelector('.as-builder-elements-search input');
+            if (box) {
+                box.focus();
+            }
+        }
+    });
+}
 function answer(value) {
     const then = asking.value ? asking.value.then : null;
     asking.value = null;
@@ -786,6 +989,8 @@ provide('builderTree', {
     labelOf,
     titleOf,
     canDuplicate,
+    isFolded,
+    fold,
     act
 });
 
@@ -955,6 +1160,7 @@ onBeforeUnmount(() => {
     <div class="as-builder" :class="{ 'as-builder-interact': interact }">
         <header class="as-builder-bar">
             <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
+            <button type="button" class="btn btn-sm btn-as btn-as-primary as-builder-plus" data-action="elements" :title="t.addElement" :aria-label="t.addElement" :disabled="state !== 'ready'" @click="showElements"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
             <span v-if="noArticle && page.first" class="as-builder-page" data-note="no-article">
                 <span class="text-truncate" :title="t.previewNoArticle">{{ t.previewNoArticle }}</span>
@@ -988,13 +1194,19 @@ onBeforeUnmount(() => {
                     <BuilderPanel v-if="selectedNode && selectedForm" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
                         <p v-if="selectedNode" class="alert alert-warning m-3">{{ t.noSettings }}</p>
-                        <BuilderTree :layout="layout" />
+                        <div class="as-builder-tabs" role="tablist">
+                            <button type="button" role="tab" data-tab="elements" :class="{ active: sideTab === 'elements' }" :aria-selected="sideTab === 'elements' ? 'true' : 'false'" @click="sideTab = 'elements'">{{ t.elements }}</button>
+                            <button type="button" role="tab" data-tab="structure" :class="{ active: sideTab === 'structure' }" :aria-selected="sideTab === 'structure' ? 'true' : 'false'" @click="sideTab = 'structure'">{{ t.structure }}</button>
+                        </div>
+                        <BuilderElements v-if="sideTab === 'elements'" :form="config.constant.form_template" :system="singleUse" :source="elementSource" :text="t" :where="addWhere" @pick="pickElement" @grab="grabElement" />
+                        <BuilderTree v-else :layout="layout" :all-folded="allFolded" @fold-all="foldAll" />
                     </template>
                 </template>
                 <p v-else-if="state === 'loading'" class="p-3 m-0">{{ t.loading }}</p>
             </aside>
             <LayoutGrid v-if="asking && asking.what === 'grid'" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
+            <div v-if="ghost" class="as-builder-ghost" :style="{ left: ghost.x + 'px', top: ghost.y + 'px' }">{{ ghost.title }}</div>
             <main ref="canvas" class="as-builder-canvas">
                 <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview" :style="frameStyle"></iframe>
             </main>

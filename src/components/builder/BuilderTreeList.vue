@@ -56,6 +56,7 @@ function onEnd(event) {
             <li>
                 <div class="as-builder-tree-row" :data-path="pathOf(index)" :class="{ active: pathOf(index) === tree.selected.value, 'is-off': props.depth === 3 && element.state === 0 }" :style="{ paddingInlineStart: (0.25 + props.depth * 0.9) + 'rem' }">
                     <span class="as-builder-tree-handle" :title="tree.text.drag" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+                    <button v-if="props.depth === 0" type="button" class="as-builder-tree-fold" data-action="fold" :title="tree.text.toggleSection" :aria-label="tree.text.toggleSection" :aria-expanded="tree.isFolded(element) ? 'false' : 'true'" @click="tree.fold(element, !tree.isFolded(element))"><i :class="tree.isFolded(element) ? 'fa-solid fa-caret-right' : 'fa-solid fa-caret-down'" aria-hidden="true"></i></button>
                     <button type="button" class="as-builder-tree-item" :class="[`as-builder-tree-` + kind, { active: pathOf(index) === tree.selected.value, 'is-hidden': !tree.onPage.value[pathOf(index)] }]" :aria-current="pathOf(index) === tree.selected.value ? 'true' : null" @click="tree.act('select', pathOf(index))">
                         <span class="as-builder-tree-kind">{{ tree.labelOf(pathOf(index), element) }}</span>
                         <span v-if="tree.titleOf(element) !== ''" class="as-builder-tree-name text-truncate">{{ tree.titleOf(element) }}</span>
@@ -70,7 +71,7 @@ function onEnd(event) {
                         <button v-if="props.depth !== 2" type="button" class="as-builder-tree-action as-builder-tree-remove" data-action="remove" :title="tree.text.remove" :aria-label="tree.text.remove" @click="tree.act('remove', pathOf(index))"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
                     </span>
                 </div>
-                <BuilderTreeList v-if="props.depth < 3" :node="element" :path="pathOf(index)" :depth="props.depth + 1" />
+                <BuilderTreeList v-if="props.depth < 3" v-show="props.depth > 0 || !tree.isFolded(element)" :node="element" :path="pathOf(index)" :depth="props.depth + 1" />
                 <button v-if="props.depth === 2 && element.elements.length === 0" type="button" class="as-builder-tree-fill" data-action="fill-column" @click="tree.act('addElement', pathOf(index))"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>{{ tree.text.addElement }}</button>
             </li>
         </template>

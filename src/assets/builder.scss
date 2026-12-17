@@ -101,6 +101,114 @@
         outline-offset: -2px;
     }
 
+    // The two things the side shows while no part is selected.
+    .as-builder-tabs {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        display: flex;
+        border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+        background: var(--bs-body-bg, #fff);
+
+        button {
+            flex: 1 1 0;
+            padding: 0.6rem 0.5rem;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: var(--bs-secondary-color, #6c757d);
+            font-size: 0.875rem;
+            font-weight: 600;
+
+            &.active {
+                border-bottom-color: var(--as-violet, #712cf9);
+                color: var(--bs-body-color, #212529);
+            }
+        }
+    }
+    // An element that is dragged from the list into the page.
+    .as-builder-ghost {
+        position: fixed;
+        z-index: 2000;
+        transform: translate(0.75rem, 0.75rem);
+        padding: 0.3rem 0.6rem;
+        border-radius: var(--bs-border-radius-sm, 0.25rem);
+        background: var(--as-violet, #712cf9);
+        color: #fff;
+        font-size: 0.75rem;
+        pointer-events: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .as-builder-element {
+        touch-action: none;
+    }
+    .as-builder-plus {
+        flex: 0 0 auto;
+    }
+    .as-builder-elements-search {
+        padding: 0.75rem 0.75rem 0.5rem;
+    }
+    .as-builder-elements-title {
+        margin: 0;
+        padding: 0.5rem 0.75rem 0.4rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+    }
+    .as-builder-elements-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+        gap: 0.5rem;
+        padding: 0 0.75rem 0.75rem;
+    }
+    .as-builder-element {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        min-height: 5rem;
+        padding: 0.6rem 0.35rem;
+        border: 1px solid var(--bs-border-color, #dee2e6);
+        border-radius: var(--bs-border-radius, 0.375rem);
+        background: var(--bs-body-bg, #fff);
+        color: var(--bs-body-color, #212529);
+        font-size: 0.75rem;
+        line-height: 1.2;
+        text-align: center;
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--as-violet, #712cf9);
+            color: var(--as-violet, #712cf9);
+        }
+    }
+    .as-builder-element-icon {
+        font-size: 1.35rem;
+        color: var(--bs-secondary-color, #6c757d);
+
+        .as-builder-element:hover & {
+            color: inherit;
+        }
+    }
+    .as-builder-tree-head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 0.5rem 0.4rem 0.75rem;
+
+        p {
+            flex: 1 1 auto;
+        }
+    }
+    .as-builder-tree-fold {
+        flex: 0 0 auto;
+        width: 1.1rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--bs-secondary-color, #6c757d);
+        font-size: 0.75rem;
+    }
     .as-builder-side-title {
         margin: 0;
         padding: 0.75rem 0.75rem 0.25rem;
@@ -323,4 +431,14 @@
     .as-builder-panel-body {
         padding: 1rem 0.75rem 3rem;
     }
+}
+
+// While an element is dragged from the list nothing is selected and the frame does not take the pointer.
+.as-builder-grabbing,
+.as-builder-grabbing * {
+    cursor: grabbing !important;
+    user-select: none !important;
+}
+.as-builder-grabbing .as-builder-canvas iframe {
+    pointer-events: none;
 }
