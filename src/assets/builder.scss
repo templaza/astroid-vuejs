@@ -196,15 +196,20 @@
     }
     // The actions of a part show while its line is pointed at or holds the focus; they take the
     // place of the note.
+    // The buttons that add something are always in view.
     .as-builder-tree-actions {
         flex: 0 0 auto;
-        display: none;
+        display: flex;
         gap: 0.125rem;
+
+        .as-builder-tree-action:not(.as-builder-tree-plus) {
+            display: none;
+        }
     }
     .as-builder-tree-row:hover,
     .as-builder-tree-row:focus-within {
-        .as-builder-tree-actions {
-            display: flex;
+        .as-builder-tree-actions .as-builder-tree-action {
+            display: inline-block;
         }
         .as-builder-tree-note {
             display: none;
@@ -212,11 +217,29 @@
     }
     // No pointer to hover with: the actions stay in view.
     @media (hover: none) {
-        .as-builder-tree-actions {
-            display: flex;
+        .as-builder-tree-actions .as-builder-tree-action {
+            display: inline-block;
         }
         .as-builder-tree-note {
             display: none;
+        }
+    }
+    .as-builder-tree-plus {
+        color: var(--as-violet, #712cf9);
+    }
+    .as-builder-tree-fill {
+        display: block;
+        margin: 0 0.75rem 0.35rem 4rem;
+        padding: 0.15rem 0.6rem;
+        border: 1px dashed var(--as-violet, #712cf9);
+        border-radius: var(--bs-border-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--as-violet, #712cf9);
+        font-size: 0.75rem;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--bs-tertiary-bg, #f8f9fa);
         }
     }
     .as-builder-tree-action {
@@ -239,8 +262,15 @@
             color: var(--bs-danger, #dc3545);
         }
     }
+    // Add section stays in view at the foot of the list, however long the list is.
     .as-builder-tree-add {
-        padding: 0.75rem;
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        display: grid;
+        padding: 0.6rem 0.75rem;
+        border-top: 1px solid var(--bs-border-color, #dee2e6);
+        background: var(--bs-body-bg, #fff);
     }
 
     // The panel reuses the classes of the settings dialog, but it is not a dialog: no backdrop.

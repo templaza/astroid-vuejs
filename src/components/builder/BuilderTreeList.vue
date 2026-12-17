@@ -62,15 +62,16 @@ function onEnd(event) {
                     </button>
                     <span v-if="!tree.onPage.value[pathOf(index)]" class="as-builder-tree-note">{{ tree.text.hidden }}</span>
                     <span class="as-builder-tree-actions">
-                        <button v-if="props.depth === 0" type="button" class="as-builder-tree-action" data-action="add-row" :title="tree.text.addRow" :aria-label="tree.text.addRow" @click="tree.act('addRow', pathOf(index))"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                        <button v-if="props.depth === 0" type="button" class="as-builder-tree-action as-builder-tree-plus" data-action="add-row" :title="tree.text.addRow" :aria-label="tree.text.addRow" @click="tree.act('addRow', pathOf(index))"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                         <button v-if="props.depth === 1" type="button" class="as-builder-tree-action" data-action="grid" :title="tree.text.editColumns" :aria-label="tree.text.editColumns" @click="tree.act('grid', pathOf(index))"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></button>
-                        <button v-if="props.depth === 2" type="button" class="as-builder-tree-action" data-action="add-element" :title="tree.text.addElement" :aria-label="tree.text.addElement" @click="tree.act('addElement', pathOf(index))"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                        <button v-if="props.depth === 2" type="button" class="as-builder-tree-action as-builder-tree-plus" data-action="add-element" :title="tree.text.addElement" :aria-label="tree.text.addElement" @click="tree.act('addElement', pathOf(index))"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                         <button v-if="props.depth === 3" type="button" class="as-builder-tree-action" data-action="toggle" :title="tree.text.toggle" :aria-label="tree.text.toggle" :aria-pressed="element.state === 0 ? 'false' : 'true'" @click="tree.act('toggle', pathOf(index))"><i :class="element.state === 0 ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" aria-hidden="true"></i></button>
                         <button v-if="props.depth !== 2 && tree.canDuplicate(pathOf(index), element)" type="button" class="as-builder-tree-action" data-action="duplicate" :title="tree.text.duplicate" :aria-label="tree.text.duplicate" @click="tree.act('duplicate', pathOf(index))"><i class="fa-solid fa-copy" aria-hidden="true"></i></button>
                         <button v-if="props.depth !== 2" type="button" class="as-builder-tree-action as-builder-tree-remove" data-action="remove" :title="tree.text.remove" :aria-label="tree.text.remove" @click="tree.act('remove', pathOf(index))"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
                     </span>
                 </div>
                 <BuilderTreeList v-if="props.depth < 3" :node="element" :path="pathOf(index)" :depth="props.depth + 1" />
+                <button v-if="props.depth === 2 && element.elements.length === 0" type="button" class="as-builder-tree-fill" data-action="fill-column" @click="tree.act('addElement', pathOf(index))"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>{{ tree.text.addElement }}</button>
             </li>
         </template>
     </draggable>

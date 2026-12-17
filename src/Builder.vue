@@ -331,7 +331,7 @@ function onMessage(event) {
         page.value = { url: data.url, title: '', path: pathOf(data.url), first: samePage(data.url, previewUrl), alone: false };
         onPage.value = {};
     } else if (data.type === 'action' && data.element) {
-        if (own(data.element) && data.element.path === selected.value) {
+        if (own(data.element) && (data.name === 'add' || data.element.path === selected.value)) {
             pageAction(data.name, data.element.path);
         }
     } else if (data.type === 'move' && data.element && data.to) {
@@ -371,6 +371,7 @@ function toolsOf(path) {
         { name: 'up', label: t.moveUp, disabled: !list.some((item, position) => position < index && shown(position)) },
         { name: 'down', label: t.moveDown, disabled: !list.some((item, position) => position > index && shown(position)) }
     ];
+    tools.push({ name: 'add', label: kind === 'section' ? t.addSection : (kind === 'row' ? t.addRow : t.addElement) });
     if (kind !== 'column') {
         tools.unshift({ name: 'drag', label: t.drag });
         if (canDuplicate(path, node)) {
@@ -703,6 +704,24 @@ function join(parent, index) {
 // A button on the selected part in the page. The part stays selected where that makes sense.
 function pageAction(name, path) {
     if (state.value !== 'ready' || busy.value || !nodeAt(path)) {
+        return;
+    }
+    if (name === 'add') {
+        // Next to the part: a section under a section, a row under a row, an element under an
+        // element or at the end of a column.
+        const kind = kindOf(path);
+        const parent = ops.parentOf(path);
+        const next = ops.indexOf(path) + 1;
+        if (kind === 'section') {
+            act('addSection', path);
+        } else if (kind === 'column') {
+            act('addElement', path);
+        } else {
+            settle();
+            asking.value = kind === 'row'
+                ? { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, parent, next, ops.newRow(grid)); restructured('', added); } }
+                : { what: 'element', then: addon => { const added = ops.insertAt(layout.value, parent, next, ops.newElement(addon)); restructured(addon.type === 'sublayout' ? '' : added, added); } };
+        }
         return;
     }
     settle();
