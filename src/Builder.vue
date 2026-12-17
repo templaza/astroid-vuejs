@@ -38,6 +38,7 @@ const t = Object.assign({
     undo: 'Undo',
     moveUp: 'Move up',
     previewPage: 'Page: %s',
+    previewAlone: 'Shown on its own: this page does not use the layout',
     previewFirst: 'Back to the first page',
     moveDown: 'Move down',
     redo: 'Redo',
@@ -214,11 +215,12 @@ function own(element) {
 
 // In interact mode a link of the page leads to another page of the site. The builder then goes on
 // with that page: the same layout, as that page shows it.
-const page = ref({ url: '', title: '', path: '', first: true });
+const page = ref({ url: '', title: '', path: '', first: true, alone: false });
 function withoutToken(address) {
     try {
         const url = new URL(address, window.location.href);
         url.searchParams.delete('astroid_builder');
+        url.searchParams.delete('astroid_builder_alone');
         url.hash = '';
         // The home page has two addresses: the folder and index.php in it.
         url.pathname = url.pathname.replace(/\/index\.php$/, '/');
@@ -247,6 +249,26 @@ function pathOf(address) {
         return '';
     }
 }
+// A sub layout that the page does not use has nothing to show there. The site can show it on its
+// own instead: the same page address with one more parameter.
+function isAlone(address) {
+    try {
+        return new URL(address, window.location.href).searchParams.get('astroid_builder_alone') === '1';
+    } catch (error) {
+        return false;
+    }
+}
+function aloneUrl(address) {
+    try {
+        const url = new URL(address, window.location.href);
+        url.searchParams.set('astroid_builder', tokenOf(previewUrl));
+        url.searchParams.set('astroid_builder_alone', '1');
+        url.hash = '';
+        return url.href;
+    } catch (error) {
+        return '';
+    }
+}
 function firstPage() {
     // A frame that shows something else than a page of the builder does not listen: load anew.
     if (frameUrl.value !== previewUrl) {
@@ -262,11 +284,19 @@ function onMessage(event) {
     }
     if (data.type === 'ready') {
         if (typeof data.url === 'string') {
-            page.value = { url: data.url, title: typeof data.title === 'string' ? data.title : '', path: pathOf(data.url), first: samePage(data.url, previewUrl) };
+            page.value = { url: data.url, title: typeof data.title === 'string' ? data.title : '', path: pathOf(data.url), first: samePage(data.url, previewUrl), alone: isAlone(data.url) };
         }
         const paths = {};
         (data.elements || []).filter(own).forEach(element => { paths[element.path] = true; });
         onPage.value = paths;
+        if (target.value && target.value.type === 'layouts' && Object.keys(paths).length === 0 && typeof data.url === 'string' && !isAlone(data.url)
+            && layout.value && Array.isArray(layout.value.sections) && layout.value.sections.length > 0) {
+            const next = aloneUrl(data.url);
+            if (next !== '' && next !== frameUrl.value) {
+                frameUrl.value = next;
+                return;
+            }
+        }
         tell({ type: 'interact', enabled: interact.value });
         if (selected.value !== '') {
             tellSelection(true);
@@ -293,7 +323,7 @@ function onMessage(event) {
         reveal = '';
     } else if (data.type === 'leaving' && typeof data.url === 'string') {
         // Until the next page reports, the way back stays open.
-        page.value = { url: data.url, title: '', path: pathOf(data.url), first: samePage(data.url, previewUrl) };
+        page.value = { url: data.url, title: '', path: pathOf(data.url), first: samePage(data.url, previewUrl), alone: false };
         onPage.value = {};
     } else if (data.type === 'action' && data.element) {
         if (own(data.element) && data.element.path === selected.value) {
@@ -870,9 +900,10 @@ onBeforeUnmount(() => {
         <header class="as-builder-bar">
             <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
-            <span v-if="!page.first" class="as-builder-page">
-                <span class="text-truncate" :title="page.title + ' ' + page.path">{{ t.previewPage.replace('%s', page.title !== '' ? page.title : page.path) }}</span>
-                <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="first-page" :title="t.previewFirst" :aria-label="t.previewFirst" @click="firstPage"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
+            <span v-if="!page.first || page.alone" class="as-builder-page" :data-alone="page.alone ? '1' : null">
+                <span v-if="page.alone" class="text-truncate" :title="t.previewAlone">{{ t.previewAlone }}</span>
+                <span v-else class="text-truncate" :title="page.title + ' ' + page.path">{{ t.previewPage.replace('%s', page.title !== '' ? page.title : page.path) }}</span>
+                <button v-if="!page.first" type="button" class="btn btn-sm btn-as btn-as-light" data-action="first-page" :title="t.previewFirst" :aria-label="t.previewFirst" @click="firstPage"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
             </span>
             <span class="as-builder-status" role="status" aria-live="polite">{{ statusText }}</span>
             <div class="as-builder-actions">
