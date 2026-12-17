@@ -64,8 +64,7 @@ const t = Object.assign({
     emptyColumn: 'Empty column',
     newSection: 'Astroid Section',
     sublayoutEdit: 'Edit sub layout',
-    sublayoutHelp: 'This block is a sub layout. Its content is edited on its own, and a change shows in every layout that includes it.',
-    sublayoutSaveFirst: 'Save the changes to this layout before the sub layout is opened?',
+    sublayoutHelp: 'This block is a sub layout. Its content is edited on its own, and a change shows in every layout that includes it. Unsaved changes to this layout are kept as a draft while you edit the sub layout.',
     sublayoutTitle: 'Sub layout: %s'
 }, config.text || {});
 
@@ -1099,8 +1098,8 @@ async function discard() {
         busy.value = false;
     }
 }
-// A sub layout is edited on its own: leave this layout, saved if the editor wishes, and open the
-// sub layout. Closing that leads back here.
+// A sub layout is edited on its own: leave this layout, keeping unsaved work as its draft, and open
+// the sub layout. Closing that leads back here.
 const sublayoutOf = node => {
     const param = node && node.type === 'sublayout' && Array.isArray(node.params) ? node.params.find(item => item && item.name === 'source') : null;
     return param && typeof param.value === 'string' ? param.value : '';
@@ -1115,19 +1114,13 @@ async function editSublayout() {
         return;
     }
     if (state.value === 'ready') {
-        if (dirty.value) {
-            if (!await askConfirm(t.sublayoutSaveFirst, { confirmText: t.save })) {
-                return;
-            }
-            await save();
-            if (dirty.value) {
-                return;
-            }
-        }
+        // Unsaved work stays behind as the draft of this layout: it is there again on the way back.
+        const keep = dirty.value ? { keep: 1 } : {};
         busy.value = true;
         try {
+            settle();
             await flush();
-            await post('close');
+            await post('close', keep);
         } catch (error) {
             // Leaving anyway: an administrator can check the layout in.
         }
