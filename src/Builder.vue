@@ -342,7 +342,7 @@ function onMessage(event) {
         const paths = {};
         (data.elements || []).filter(own).forEach(element => { paths[element.path] = true; });
         onPage.value = paths;
-        if (target.value && target.value.type === 'layouts' && Object.keys(paths).length === 0 && typeof data.url === 'string' && !isAlone(data.url)
+        if (target.value && target.value.type !== 'article_layouts' && Object.keys(paths).length === 0 && typeof data.url === 'string' && !isAlone(data.url)
             && layout.value && Array.isArray(layout.value.sections) && layout.value.sections.length > 0) {
             const next = aloneUrl(data.url);
             if (next !== '' && next !== frameUrl.value) {
@@ -356,7 +356,7 @@ function onMessage(event) {
         }
     } else if (data.type === 'select' && data.element) {
         if (!own(data.element)) {
-            notice.value = { type: 'info', text: (data.element.layout !== '' ? t.foreign : t.foreignPage).replace('%s', data.element.layout) };
+            notice.value = { type: 'info', text: (data.element.layout !== '' && data.element.layoutType !== 'page' ? t.foreign : t.foreignPage).replace('%s', data.element.layout) };
             return;
         }
         if (notice.value && notice.value.type === 'info') {
@@ -384,7 +384,7 @@ function onMessage(event) {
         }
     } else if (data.type === 'move' && data.element && data.to) {
         if (!own(data.element) || !own(data.to)) {
-            notice.value = { type: 'info', text: (data.element.layout !== '' ? t.foreign : t.foreignPage).replace('%s', data.element.layout) };
+            notice.value = { type: 'info', text: (data.element.layout !== '' && data.element.layoutType !== 'page' ? t.foreign : t.foreignPage).replace('%s', data.element.layout) };
             return;
         }
         pageMove(data.element.path, String(data.to.path), data.place);
