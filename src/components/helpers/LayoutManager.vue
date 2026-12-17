@@ -699,12 +699,13 @@ function checkAllList() {
 function hideBrokenImage(event) {
     event.target.classList.add('d-none');
 }
-// The address of the front-end builder for a sub layout; empty when the framework offers none
+// The address of the front-end builder for a sub layout or an article layout; empty when the
+// framework offers none
 function builderLink(name) {
-    if (props.type !== 'layouts' || !constant.builder_url) {
+    if ((props.type !== 'layouts' && props.type !== 'article_layouts') || !constant.builder_url) {
         return '';
     }
-    return constant.builder_url + '&type=layouts&template=' + encodeURIComponent(constant.tpl_template_name) + '&name=' + encodeURIComponent(name);
+    return constant.builder_url + '&type=' + props.type + '&template=' + encodeURIComponent(constant.tpl_template_name) + '&name=' + encodeURIComponent(name);
 }
 function isSystemLayout(name) {
     return constant.cms_name === `joomla` || Object.prototype.hasOwnProperty.call(constant.layouts ?? {}, name);
