@@ -334,6 +334,12 @@ function onMessage(event) {
         if (own(data.element) && data.element.path === selected.value) {
             pageAction(data.name, data.element.path);
         }
+    } else if (data.type === 'move' && data.element && data.to) {
+        if (!own(data.element) || !own(data.to)) {
+            notice.value = { type: 'info', text: (data.element.layout !== '' ? t.foreign : t.foreignPage).replace('%s', data.element.layout) };
+            return;
+        }
+        pageMove(data.element.path, String(data.to.path), data.place);
     } else if (data.type === 'shortcut') {
         if (data.name === 'undo') {
             undo();
@@ -366,6 +372,7 @@ function toolsOf(path) {
         { name: 'down', label: t.moveDown, disabled: !list.some((item, position) => position > index && shown(position)) }
     ];
     if (kind !== 'column') {
+        tools.unshift({ name: 'drag', label: t.drag });
         if (canDuplicate(path, node)) {
             tools.push({ name: 'duplicate', label: t.duplicate });
         }
@@ -718,6 +725,31 @@ function pageAction(name, path) {
     } else if (name === 'remove' && kindOf(path) !== 'column') {
         ops.removeAt(layout.value, path);
         restructured('');
+    }
+}
+// A part was dragged in the page and dropped before or after another part of its kind, or inside
+// an empty column or section.
+function pageMove(path, to, place) {
+    if (state.value !== 'ready' || busy.value || !nodeAt(path) || !nodeAt(to) || kindOf(path) === 'column') {
+        return;
+    }
+    const inside = place === 'inside';
+    if (!inside && place !== 'before' && place !== 'after') {
+        return;
+    }
+    const parent = inside ? to : ops.parentOf(to);
+    const index = inside ? undefined : ops.indexOf(to) + (place === 'after' ? 1 : 0);
+    if (inside ? ops.KINDS.indexOf(kindOf(to)) !== ops.KINDS.indexOf(kindOf(path)) - 1 : kindOf(to) !== kindOf(path)) {
+        return;
+    }
+    // Dropped where it is already.
+    if (!inside && parent === ops.parentOf(path) && (index === ops.indexOf(path) || index === ops.indexOf(path) + 1)) {
+        return;
+    }
+    settle();
+    const moved = ops.moveTo(layout.value, path, parent, index);
+    if (moved !== null) {
+        restructured(moved, moved);
     }
 }
 function answer(value) {
