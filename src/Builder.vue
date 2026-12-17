@@ -39,6 +39,7 @@ const t = Object.assign({
     moveUp: 'Move up',
     previewPage: 'Page: %s',
     previewAlone: 'Shown on its own: this page does not use the layout',
+    previewNoArticle: 'No published article uses this layout yet, so there is nothing to show',
     previewFirst: 'Back to the first page',
     moveDown: 'Move down',
     redo: 'Redo',
@@ -269,6 +270,10 @@ function aloneUrl(address) {
         return '';
     }
 }
+// An article layout is seen on an article only. When the site has none that uses it, the builder
+// starts on the home page, which shows nothing of the layout: say why.
+const noArticle = computed(() => !!target.value && target.value.type === 'article_layouts' && page.value.url !== ''
+    && Object.keys(onPage.value).length === 0 && !/[?&]view=article(&|$)/.test(previewUrl));
 function firstPage() {
     // A frame that shows something else than a page of the builder does not listen: load anew.
     if (frameUrl.value !== previewUrl) {
@@ -900,7 +905,10 @@ onBeforeUnmount(() => {
         <header class="as-builder-bar">
             <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
-            <span v-if="!page.first || page.alone" class="as-builder-page" :data-alone="page.alone ? '1' : null">
+            <span v-if="noArticle && page.first" class="as-builder-page" data-note="no-article">
+                <span class="text-truncate" :title="t.previewNoArticle">{{ t.previewNoArticle }}</span>
+            </span>
+            <span v-else-if="!page.first || page.alone" class="as-builder-page" :data-alone="page.alone ? '1' : null">
                 <span v-if="page.alone" class="text-truncate" :title="t.previewAlone">{{ t.previewAlone }}</span>
                 <span v-else class="text-truncate" :title="page.title + ' ' + page.path">{{ t.previewPage.replace('%s', page.title !== '' ? page.title : page.path) }}</span>
                 <button v-if="!page.first" type="button" class="btn btn-sm btn-as btn-as-light" data-action="first-page" :title="t.previewFirst" :aria-label="t.previewFirst" @click="firstPage"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
