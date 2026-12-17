@@ -101,7 +101,32 @@
         outline-offset: -2px;
     }
 
-    // The two things the side shows while no part is selected.
+    // A sub layout that the layout includes: it has no settings here, only the way to its own editor.
+    .as-builder-sublayout {
+        padding: 1rem;
+        border-bottom: 1px solid var(--as-builder-line, rgba(128, 128, 128, 0.25));
+
+        h2 {
+            margin: 0.75rem 0 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        p {
+            margin: 0 0 1rem;
+            font-size: 0.875rem;
+            opacity: 0.8;
+        }
+
+        .as-builder-back {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font-size: 0.8125rem;
+        }
+    }
+
     .as-builder-tabs {
         position: sticky;
         top: 0;
