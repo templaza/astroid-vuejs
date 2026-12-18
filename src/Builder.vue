@@ -151,6 +151,7 @@ function unfoldAt(path) {
 let reveal = '';
 let historyTimer = null;
 let baseline = null;               // the saved layout as text, or null when the draft was resumed
+let returned = false;              // the builder was opened again on the way back from a sub layout
 let aliveTimer = null;
 let draftTimer = null;
 let sending = false;
@@ -505,7 +506,18 @@ async function open(first) {
         layout.value = normalize(data.layout);
         baseline = first === true && data.resumed === true ? null : snapshot();
         dirty.value = baseline === null;
-        if (first === true || history.value.length === 0) {
+        const kept = first === true ? takeStash(data.target) : null;
+        if (first !== true) {
+            dropStash();
+        }
+        if (kept !== null) {
+            // Back from a sub layout: the history of before goes on.
+            history.value = kept.history;
+            historyAt.value = kept.at;
+            baseline = kept.baseline;
+            dirty.value = baseline === null || snapshot() !== baseline;
+            returned = true;
+        } else if (first === true || history.value.length === 0) {
             resetHistory();
         } else {
             // The same layout as the server keeps it: the history goes on from here.
@@ -517,7 +529,7 @@ async function open(first) {
     }
     if (first === true && data.conflict) {
         notice.value = { type: 'warning', text: t.conflict };
-    } else if (first === true && data.resumed) {
+    } else if (first === true && data.resumed && !returned) {
         notice.value = { type: 'info', text: t.resumed, action: discard, actionText: t.discard };
     }
     // The address of the preview is valid for a limited time: take a new one before it ends.
@@ -583,6 +595,47 @@ function record() {
     }
     history.value = list;
     historyAt.value = list.length - 1;
+}
+// The history while a sub layout of this layout is edited: that is another page, and on the way back
+// the builder starts again. It is taken up only when the draft is still the layout it ended with.
+const STASH_KEY = 'astroid.builder.history';
+function stash() {
+    try {
+        window.sessionStorage.setItem(STASH_KEY, JSON.stringify({ target: target.value, history: history.value, at: historyAt.value, baseline }));
+    } catch (error) {
+        // No room or no storage: the layout is kept as the draft, only the history starts again.
+    }
+}
+function takeStash(of) {
+    try {
+        const text = window.sessionStorage.getItem(STASH_KEY);
+        const kept = text ? JSON.parse(text) : null;
+        if (!kept || !kept.target || !of || kept.target.type !== of.type || kept.target.template !== of.template || kept.target.name !== of.name) {
+            return null;
+        }
+        if (!Array.isArray(kept.history) || !Number.isInteger(kept.at) || typeof kept.history[kept.at] !== 'string' || kept.history[kept.at] !== snapshot()) {
+            return null;
+        }
+        if (kept.history.some(item => typeof item !== 'string') || (kept.baseline !== null && typeof kept.baseline !== 'string')) {
+            return null;
+        }
+        return kept;
+    } catch (error) {
+        return null;
+    }
+}
+// After a save, a discard or a close the kept history tells nothing any more.
+// That of another layout stays: it is of the layout this sub layout was opened from.
+function dropStash() {
+    try {
+        const kept = JSON.parse(window.sessionStorage.getItem(STASH_KEY) || 'null');
+        const own = target.value;
+        if (!kept || !kept.target || !own || (kept.target.type === own.type && kept.target.template === own.template && kept.target.name === own.name)) {
+            window.sessionStorage.removeItem(STASH_KEY);
+        }
+    } catch (error) {
+        // No storage, nothing kept.
+    }
 }
 // Bring in what the settings still hold back, and close the step that is being typed.
 function settle() {
@@ -1114,15 +1167,15 @@ async function editSublayout() {
         return;
     }
     if (state.value === 'ready') {
-        // Unsaved work stays behind as the draft of this layout: it is there again on the way back.
-        const keep = dirty.value ? { keep: 1 } : {};
+        // This layout stays checked out, with unsaved work as its draft: nobody else can change it
+        // meanwhile, and it is there again on the way back.
         busy.value = true;
         try {
             settle();
             await flush();
-            await post('close', keep);
+            stash();
         } catch (error) {
-            // Leaving anyway: an administrator can check the layout in.
+            // Leaving anyway: the draft is as it was sent last.
         }
     }
     leaving = true;
@@ -1141,6 +1194,7 @@ async function close() {
             // Leaving anyway: an administrator can check the layout in.
         }
     }
+    dropStash();
     leaving = true;
     window.location.href = config.return;
 }
