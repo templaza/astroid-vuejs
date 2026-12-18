@@ -90,9 +90,39 @@ export function newSection(grid, title) {
         params: [{ name: 'title', value: title }]
     };
 }
-/** addon: the info of an element type (type, title), or a sub layout (name, title, desc, thumbnail). */
+/**
+ * A value of an element's sample content, as the layout stores it. A list of items (the buttons of
+ * a Button, the items of an Accordion) is stored the way the item form stores it: as the JSON of
+ * [{ id, params: [{ name, value }] }], every item with an id of its own.
+ */
+function sampleValue(value) {
+    if (Array.isArray(value)) {
+        return JSON.stringify(value.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({
+            id: newId(),
+            params: Object.keys(item).map(name => ({ name, value: sampleValue(item[name]) }))
+        })));
+    }
+    if (value === null || typeof value === 'undefined') {
+        return '';
+    }
+    return typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : value;
+}
+/**
+ * addon: the info of an element type (type, title, and sample: content to start with), or a sub
+ * layout (name, title, desc, thumbnail). The sample content is what shows in the page right after
+ * the element is added, so there is something to see and to change.
+ */
 export function newElement(addon) {
     const params = [{ name: 'title', value: addon.title }];
+    const sample = addon.sample && typeof addon.sample === 'object' && !Array.isArray(addon.sample) ? addon.sample : {};
+    Object.keys(sample).forEach(name => {
+        if (name === 'title') {
+            // The title is the content of some elements, of a Heading for one.
+            params[0].value = sampleValue(sample[name]);
+        } else {
+            params.push({ name, value: sampleValue(sample[name]) });
+        }
+    });
     if (addon.type === 'sublayout') {
         params.push({ name: 'source', value: addon.name });
         params.push({ name: 'desc', value: addon.desc });
