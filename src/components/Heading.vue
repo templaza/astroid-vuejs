@@ -93,13 +93,14 @@ async function clearCache() {
             cache_icon.value = 'fa-eraser';
         }
     } else {
-        const url = props.config.astroid_lib.base_url+'/index.php?option=com_ajax&astroid=clear-cache&template='+props.config.astroid_lib.template_name;
+        const token = constant.astroid_admin_token ? '&'+encodeURIComponent(constant.astroid_admin_token)+'=1' : '';
+        const url = props.config.astroid_lib.base_url+'/index.php?option=com_ajax&astroid=clear-cache&template='+props.config.astroid_lib.template_name+token;
         axios.get(url)
             .then(function (response) {
                 if (response.data.status === 'success') {
                     showToast('fa-solid fa-eraser', t('ASTROID_MANAGER_TEMPLATE_CLEAR_CACHE', 'Template Clear Cache'), response.data.data.message, 'darkviolet');
                     if (constant.cms_name === 'joomla') {
-                        axios.get(props.config.astroid_lib.base_url+'/index.php?option=com_ajax&astroid=clear-joomla-cache')
+                        axios.get(props.config.astroid_lib.base_url+'/index.php?option=com_ajax&astroid=clear-joomla-cache'+token)
                             .then(function (response) {
                                 if (response.data.status === 'success') {
                                     cache_icon.value = 'fa-eraser';
