@@ -65,7 +65,10 @@ const t = Object.assign({
     newSection: 'Astroid Section',
     sublayoutEdit: 'Edit sub layout',
     sublayoutHelp: 'This block is a sub layout. Its content is edited on its own, and a change shows in every layout that includes it. Unsaved changes to this layout are kept as a draft while you edit the sub layout.',
-    sublayoutTitle: 'Sub layout: %s'
+    sublayoutTitle: 'Sub layout: %s',
+    tabsBack: 'Earlier tabs',
+    tabsOn: 'More tabs',
+    resizeSide: 'Drag to resize the sidebar. Double-click to reset the width.'
 }, config.text || {});
 
 provide('theme', ref(config.theme === 'dark' ? 'dark' : 'light'));
@@ -92,6 +95,98 @@ const layout = ref(null);
 const target = ref(null);
 const frame = ref(null);
 const side = ref(null);
+
+// The width of the sidebar is the user's to set: drag the edge, or use the arrow keys on it. The
+// browser remembers it. Without a width of the user's, the style sheet gives the width.
+const SIDE_KEY = 'astroid.builder.side';
+const SIDE_MIN = 240;
+const sideWidth = ref(0);
+let sideDrag = null;
+function sideMax() {
+    return Math.max(SIDE_MIN, Math.min(720, Math.round(window.innerWidth * 0.5)));
+}
+function sideFit(width) {
+    return Math.max(SIDE_MIN, Math.min(sideMax(), Math.round(width)));
+}
+function sideNow() {
+    return side.value ? Math.round(side.value.getBoundingClientRect().width) : SIDE_MIN;
+}
+function sideKeep() {
+    try {
+        if (sideWidth.value > 0) {
+            window.localStorage.setItem(SIDE_KEY, String(sideWidth.value));
+        } else {
+            window.localStorage.removeItem(SIDE_KEY);
+        }
+    } catch (error) {
+        // A browser that keeps nothing still resizes for this visit.
+    }
+}
+function sideRestore() {
+    try {
+        const kept = parseInt(window.localStorage.getItem(SIDE_KEY) || '', 10);
+        if (kept > 0) {
+            sideWidth.value = sideFit(kept);
+        }
+    } catch (error) {
+        // No kept width: the style sheet gives the width.
+    }
+}
+function sideEndsRight() {
+    return window.getComputedStyle(document.documentElement).direction === 'rtl';
+}
+function onSideDown(event) {
+    if (event.button !== 0) {
+        return;
+    }
+    event.preventDefault();
+    sideDrag = { x: event.clientX, width: sideNow(), sign: sideEndsRight() ? -1 : 1 };
+    // The pointer stays with the handle, also over the preview frame.
+    event.currentTarget.setPointerCapture(event.pointerId);
+    document.documentElement.classList.add('as-builder-resizing');
+}
+function onSideMove(event) {
+    if (sideDrag) {
+        sideWidth.value = sideFit(sideDrag.width + (event.clientX - sideDrag.x) * sideDrag.sign);
+    }
+}
+function onSideUp() {
+    if (!sideDrag) {
+        return;
+    }
+    sideDrag = null;
+    document.documentElement.classList.remove('as-builder-resizing');
+    sideKeep();
+}
+function onSideKey(event) {
+    const forward = sideEndsRight() ? 'ArrowLeft' : 'ArrowRight';
+    const back = sideEndsRight() ? 'ArrowRight' : 'ArrowLeft';
+    let width = 0;
+    if (event.key === forward) {
+        width = sideNow() + 16;
+    } else if (event.key === back) {
+        width = sideNow() - 16;
+    } else if (event.key === 'Home') {
+        width = SIDE_MIN;
+    } else if (event.key === 'End') {
+        width = sideMax();
+    } else {
+        return;
+    }
+    event.preventDefault();
+    sideWidth.value = sideFit(width);
+    sideKeep();
+}
+function sideReset() {
+    sideWidth.value = 0;
+    sideKeep();
+}
+function onSideRoom() {
+    if (sideWidth.value > 0) {
+        sideWidth.value = sideFit(sideWidth.value);
+    }
+}
+const sideStyle = computed(() => (sideWidth.value > 0 ? { flexBasis: sideWidth.value + 'px' } : null));
 const frameUrl = ref('');
 const state = ref('loading');      // loading | ready | ended
 const sync = ref('');              // '' | draft | saving | saved
@@ -1225,6 +1320,8 @@ const statusText = computed(() => {
 });
 
 onMounted(async () => {
+    sideRestore();
+    window.addEventListener('resize', onSideRoom);
     window.addEventListener('message', onMessage);
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('beforeunload', onBeforeUnload);
@@ -1243,6 +1340,8 @@ onMounted(async () => {
     }
 });
 onBeforeUnmount(() => {
+    window.removeEventListener('resize', onSideRoom);
+    document.documentElement.classList.remove('as-builder-resizing');
     window.removeEventListener('message', onMessage);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('beforeunload', onBeforeUnload);
@@ -1289,7 +1388,7 @@ onBeforeUnmount(() => {
             <button v-if="state === 'ready'" type="button" class="btn-close ms-auto" :aria-label="t.dismiss" @click="notice = null"></button>
         </div>
         <div class="as-builder-body">
-            <aside ref="side" class="as-builder-side">
+            <aside ref="side" class="as-builder-side" :style="sideStyle">
                 <template v-if="state === 'ready'">
                     <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
@@ -1310,6 +1409,7 @@ onBeforeUnmount(() => {
                 </template>
                 <p v-else-if="state === 'loading'" class="p-3 m-0">{{ t.loading }}</p>
             </aside>
+            <div class="as-builder-resize" role="separator" aria-orientation="vertical" tabindex="0" :title="t.resizeSide" :aria-label="t.resizeSide" :aria-valuemin="SIDE_MIN" :aria-valuenow="sideWidth > 0 ? sideWidth : undefined" @pointerdown="onSideDown" @pointermove="onSideMove" @pointerup="onSideUp" @pointercancel="onSideUp" @lostpointercapture="onSideUp" @dblclick="sideReset" @keydown="onSideKey"></div>
             <LayoutGrid v-if="asking && asking.what === 'grid'" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
             <div v-if="ghost" class="as-builder-ghost" :style="{ left: ghost.x + 'px', top: ghost.y + 'px' }">{{ ghost.title }}</div>
