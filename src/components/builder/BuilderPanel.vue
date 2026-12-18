@@ -18,6 +18,47 @@ const props = defineProps({
 const params = ref({});
 const activeTab = ref(0);
 const root = ref(null);
+// The tabs stay on one line. When the column is too narrow for them they slide, and a button at
+// each end that has more shows it.
+const tabs = ref(null);
+const tabsBack = ref(false);
+const tabsOn = ref(false);
+let tabsWatch = null;
+function tabsCheck() {
+    const el = tabs.value;
+    if (!el) {
+        return;
+    }
+    // In a right-to-left page scrollLeft runs from 0 down.
+    const at = Math.abs(el.scrollLeft);
+    const end = el.scrollWidth - el.clientWidth;
+    tabsBack.value = at > 1;
+    tabsOn.value = at < end - 1;
+}
+function tabsSlide(way) {
+    const el = tabs.value;
+    if (!el) {
+        return;
+    }
+    const rtl = window.getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+    el.scrollBy({ left: way * rtl * Math.max(80, el.clientWidth * 0.6), behavior: 'smooth' });
+}
+function tabsShow() {
+    const el = tabs.value;
+    const tab = el ? el.querySelector('.nav-link.active') : null;
+    if (!tab) {
+        return;
+    }
+    // Leave room for the button at each end.
+    const room = 28;
+    const box = el.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    if (at.left < box.left + room) {
+        el.scrollBy({ left: at.left - box.left - room, behavior: 'smooth' });
+    } else if (at.right > box.right - room) {
+        el.scrollBy({ left: at.right - box.right + room, behavior: 'smooth' });
+    }
+}
 let last = '';
 let ready = false;
 let timer = null;
@@ -58,6 +99,11 @@ onMounted(async () => {
     await nextTick();
     last = JSON.stringify(collect());
     ready = true;
+    tabsCheck();
+    if (tabs.value && typeof ResizeObserver !== 'undefined') {
+        tabsWatch = new ResizeObserver(tabsCheck);
+        tabsWatch.observe(tabs.value);
+    }
 });
 watch(params, () => {
     if (!ready) {
@@ -72,6 +118,7 @@ watch(activeTab, () => {
     if (scroller) {
         scroller.scrollTop = 0;
     }
+    nextTick(tabsShow);
 });
 // Hand over a change that is still waiting.
 function flush() {
@@ -81,7 +128,12 @@ function flush() {
     }
 }
 defineExpose({ flush });
-onBeforeUnmount(flush);
+onBeforeUnmount(() => {
+    if (tabsWatch) {
+        tabsWatch.disconnect();
+    }
+    flush();
+});
 
 // The name of the kind of part, as the list shows it. Rows and columns of older layouts carry no type.
 const typeLabel = computed(() => {
@@ -122,11 +174,15 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
                     <span class="astroid-modal-type">{{ typeLabel }}</span>
                 </div>
             </header>
-            <ul class="astroid-modal-tabs nav nav-tabs mt-0" role="tablist">
+            <div class="as-builder-panel-tabs">
+            <button v-show="tabsBack" type="button" class="as-builder-tabs-slide as-builder-tabs-back" data-action="tabs-back" tabindex="-1" :title="props.text.tabsBack" :aria-label="props.text.tabsBack" @click="tabsSlide(-1)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <ul ref="tabs" class="astroid-modal-tabs nav nav-tabs mt-0" role="tablist" @scroll.passive="tabsCheck">
                 <li v-for="(fieldset, idx) in form.content" :key="fieldset.name" class="nav-item" role="presentation">
                     <button class="nav-link" :class="{ active: idx === activeTab }" type="button" role="tab" :aria-selected="idx === activeTab ? 'true' : 'false'" @click="activeTab = idx">{{ fieldset.label }}</button>
                 </li>
             </ul>
+            <button v-show="tabsOn" type="button" class="as-builder-tabs-slide as-builder-tabs-on" data-action="tabs-on" tabindex="-1" :title="props.text.tabsOn" :aria-label="props.text.tabsOn" @click="tabsSlide(1)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
         </div>
         <div class="as-builder-panel-body">
             <div v-for="(fieldset, idx) in form.content" :key="fieldset.name" v-show="idx === activeTab" role="tabpanel">
