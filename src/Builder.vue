@@ -530,7 +530,11 @@ async function open(first) {
     if (first === true && data.conflict) {
         notice.value = { type: 'warning', text: t.conflict };
     } else if (first === true && data.resumed && !returned) {
-        notice.value = { type: 'info', text: t.resumed, action: discard, actionText: t.discard };
+        // Somebody else left the draft, for example when the layout was checked in for them: say who.
+        const by = typeof data.author === 'string' && data.author !== '' && t.resumedBy
+            ? t.resumedBy.replace('{name}', () => data.author).replace('{time}', () => data.modified || '')
+            : t.resumed;
+        notice.value = { type: 'info', text: by, action: discard, actionText: t.discard };
     }
     // The address of the preview is valid for a limited time: take a new one before it ends.
     clearTimeout(renewTimer);
