@@ -516,6 +516,8 @@ function onMessage(event) {
         } else {
             dropping = null;
         }
+    } else if (data.type === 'colsize' && data.element) {
+        dragColumns(data);
     } else if (data.type === 'spacing' && data.element) {
         dragPadding(data);
     } else if (data.type === 'cantype') {
@@ -614,6 +616,39 @@ function dragPadding(data) {
     if (selected.value === path) {
         panelKey.value++;
     }
+}
+
+// ---- columns made wider and narrower in the page --------------------------------------------
+
+// The border between two columns was dragged: the one gets wider by so many twelfths, the next
+// one as much narrower, for the screen size that is shown.
+function dragColumns(data) {
+    const path = String(data.element.path);
+    const delta = Math.round(Number(data.delta));
+    const row = own(data.element) && kindOf(path) === 'column' ? nodeAt(ops.parentOf(path)) : null;
+    const index = ops.indexOf(path);
+    if (state.value !== 'ready' || busy.value || !row || !Array.isArray(row.cols) || !delta || !row.cols[index] || !row.cols[index + 1]) {
+        tell({ type: 'refresh' });
+        return;
+    }
+    settle();
+    const code = device.value.code;
+    const sizes = ops.gridOf(row, code);
+    const by = Math.max(1 - sizes[index], Math.min(sizes[index + 1] - 1, delta));
+    if (by === 0) {
+        tell({ type: 'refresh' });
+        return;
+    }
+    [index, index + 1].forEach(at => {
+        const column = row.cols[at];
+        if (typeof column.size !== 'object' || column.size === null) {
+            const old = parseInt(column.size, 10) || 12;
+            column.size = { xxl: old, xl: old, lg: old, md: 12, sm: 12, xs: 12 };
+        }
+    });
+    row.cols[index].size[code] = sizes[index] + by;
+    row.cols[index + 1].size[code] = sizes[index + 1] - by;
+    restructured(selected.value);
 }
 
 // ---- text typed in the page -----------------------------------------------------------------
@@ -729,7 +764,7 @@ function toolsOf(path) {
 function tellSelection(scroll) {
     const node = selectedNode.value;
     const fields = node && kindOf(selected.value) === 'element' ? textFields(selected.value, node) : [];
-    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection, fields, padding: !!node && hasPadding(selected.value, node), paddingNames: { top: t.paddingTop, bottom: t.paddingBottom } });
+    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection, fields, padding: !!node && hasPadding(selected.value, node), paddingNames: { top: t.paddingTop, bottom: t.paddingBottom }, columns: state.value === 'ready' });
 }
 function select(path, inFrame) {
     if (!nodeAt(path)) {
