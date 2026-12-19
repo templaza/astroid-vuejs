@@ -1,5 +1,5 @@
 <script setup>
-import {inject, onBeforeMount, onUpdated, ref} from 'vue';
+import {inject, onBeforeMount, onBeforeUnmount, onUpdated, ref, watch} from 'vue';
 import Editor from '@tinymce/tinymce-vue'
 import { useT } from "../../services/language.js";
 const t = useT();
@@ -33,8 +33,31 @@ onUpdated(()=>{
     }
 })
 function handleChange() {
+    clearTimeout(pending);
+    pending = null;
     emit('update:modelValue', content.value);
 }
+// The editor reports a change when it loses the focus, and Firefox does not report that one from
+// the frame of the editor. So the text is also taken over a moment after it was typed.
+let pending = null;
+watch(content, (value) => {
+    clearTimeout(pending);
+    pending = setTimeout(() => {
+        pending = null;
+        if (value !== props.modelValue) {
+            emit('update:modelValue', value);
+        }
+    }, 400);
+});
+onBeforeUnmount(() => {
+    if (pending !== null) {
+        clearTimeout(pending);
+        pending = null;
+        if (content.value !== props.modelValue) {
+            emit('update:modelValue', content.value);
+        }
+    }
+});
 const _isloading = ref(true);
 function handleInit(editor) {
     _isloading.value = false;
