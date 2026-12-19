@@ -85,6 +85,7 @@ onMounted(() => {
                 <button v-for="addon in group.items" :key="addon.type" type="button" class="as-builder-element" :data-element="addon.type" @click="emit('pick', addon)" @pointerdown="emit('grab', addon, $event)">
                     <ElementIcon class="as-builder-element-icon" :icon="addon.icon" />
                     <span class="as-builder-element-name">{{ addon.title }}</span>
+                    <span v-if="addon.pro" class="as-builder-element-pro badge text-bg-danger" data-mark="pro">PRO</span>
                 </button>
             </div>
         </section>

@@ -204,6 +204,16 @@
     .as-builder-plus {
         flex: 0 0 auto;
     }
+    .as-builder-element {
+        position: relative;
+    }
+    .as-builder-element-pro {
+        position: absolute;
+        top: 0.2rem;
+        inset-inline-end: 0.2rem;
+        font-size: 0.55rem;
+        padding: 0.15em 0.4em;
+    }
     .as-builder-elements-search {
         padding: 0.75rem 0.75rem 0.5rem;
     }
