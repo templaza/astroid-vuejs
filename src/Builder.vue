@@ -918,7 +918,7 @@ function act(name, path) {
         // The list was reordered by dragging and holds the new order already.
         restructured('');
     } else if (name === 'addSection') {
-        asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, '', path === '' ? undefined : ops.indexOf(path) + 1, ops.newSection(grid, t.newSection)); restructured('', added); } };
+        askSection(path === '' ? undefined : ops.indexOf(path) + 1);
     } else if (name === 'addRow' && node) {
         asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, path, undefined, ops.newRow(grid)); restructured('', added); } };
     } else if (name === 'grid' && node) {
@@ -943,7 +943,39 @@ function insertSection(path, place) {
     }
     settle();
     const at = ops.indexOf(path) + (place === 'after' ? 1 : 0);
-    asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, '', at, ops.newSection(grid, t.newSection)); restructured('', added); } };
+    askSection(at);
+}
+// The chooser of a new section: its columns, or a sub layout that takes the place of the section.
+// A sub layout gets a section with one column of its own.
+const sectionSublayouts = ref([]);
+let sublayoutsAsked = false;
+function askSection(at) {
+    if (!sublayoutsAsked && elementSource.value === 'root' && config.constant && config.constant.site_url) {
+        sublayoutsAsked = true;
+        axios.get(config.constant.site_url + 'administrator/index.php?option=com_ajax&astroid=getlayouts&template=' + encodeURIComponent(config.constant.tpl_template_name) + '&ts=' + Date.now())
+            .then(response => {
+                if (response.data && response.data.status === 'success' && Array.isArray(response.data.data)) {
+                    sectionSublayouts.value = response.data.data.map(item => Object.assign({}, item, { type: 'sublayout' }));
+                }
+            })
+            .catch(() => {
+                // the columns are offered without the sub layouts
+            });
+    }
+    asking.value = {
+        what: 'grid',
+        section: true,
+        then: choice => {
+            if (Array.isArray(choice)) {
+                const added = ops.insertAt(layout.value, '', at, ops.newSection(choice, t.newSection));
+                restructured('', added);
+            } else if (choice && choice.type === 'sublayout') {
+                const section = ops.insertAt(layout.value, '', at, ops.newSection([12], choice.title || t.newSection));
+                const added = ops.insertAt(layout.value, section + '/0/0', undefined, ops.newElement(choice));
+                restructured(added, added);
+            }
+        },
+    };
 }
 function join(parent, index) {
     return parent === '' ? String(index) : parent + '/' + index;
@@ -1430,7 +1462,7 @@ onBeforeUnmount(() => {
                 <p v-else-if="state === 'loading'" class="p-3 m-0">{{ t.loading }}</p>
             </aside>
             <div class="as-builder-resize" role="separator" aria-orientation="vertical" tabindex="0" :title="t.resizeSide" :aria-label="t.resizeSide" :aria-valuemin="SIDE_MIN" :aria-valuenow="sideWidth > 0 ? sideWidth : undefined" @pointerdown="onSideDown" @pointermove="onSideMove" @pointerup="onSideUp" @pointercancel="onSideUp" @lostpointercapture="onSideUp" @dblclick="sideReset" @keydown="onSideKey"></div>
-            <LayoutGrid v-if="asking && asking.what === 'grid'" @update:close-element="answer(null)" @update:saveElement="answer" />
+            <LayoutGrid v-if="asking && asking.what === 'grid'" :sublayouts="asking.section && elementSource === 'root' ? sectionSublayouts : []" :sublayoutsTitle="t.elementsSublayouts" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
             <div v-if="ghost" class="as-builder-ghost" :style="{ left: ghost.x + 'px', top: ghost.y + 'px' }">{{ ghost.title }}</div>
             <main ref="canvas" class="as-builder-canvas">
