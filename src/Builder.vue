@@ -42,6 +42,7 @@ const t = Object.assign({
     elementsSearch: 'Search elements…',
     elementsNone: 'No element matches your search.',
     elementsSublayouts: 'Sub layouts',
+    inlineHint: 'Double-click the text in the page to type it there.',
     addHere: 'A click adds the element to: %s',
     addNew: 'A click adds the element to a new section at the end of the page.',
     collapseAll: 'Collapse all',
@@ -513,6 +514,12 @@ function onMessage(event) {
         } else {
             dropping = null;
         }
+    } else if (data.type === 'cantype') {
+        canType.value = data.element && own(data.element) && data.can === true ? String(data.element.path) : '';
+    } else if (data.type === 'edittext' && data.element) {
+        editText(data.element);
+    } else if (data.type === 'inline' && data.element) {
+        inlineText(data);
     } else if (data.type === 'shortcut') {
         if (data.name === 'undo') {
             undo();
@@ -521,6 +528,85 @@ function onMessage(event) {
         }
     } else if (data.type === 'error') {
         notice.value = { type: 'warning', text: t.previewError };
+    }
+}
+// ---- text typed in the page -----------------------------------------------------------------
+
+// A double click on an element of the page: the text it shows can be typed there. The page gets
+// the text fields of the element and looks for the part that shows one of them as it is stored.
+const TEXT_FIELDS = { astroideditor: 0, astroidtextarea: 1, astroidtext: 2 };
+let inline = null; // { path, before: { name: value } }
+function textFields(path, node) {
+    const form = config.constant.form_template[formType(path, node)];
+    if (!form || !Array.isArray(form.content) || node.type === 'sublayout' || !Array.isArray(node.params)) {
+        return [];
+    }
+    const types = {};
+    form.content.forEach(fieldset => {
+        Object.values(fieldset && fieldset.childs ? fieldset.childs : {}).forEach(group => {
+            (group && Array.isArray(group.fields) ? group.fields : []).forEach(field => {
+                if (field && field.input && typeof TEXT_FIELDS[field.input.type] !== 'undefined') {
+                    types[field.name] = field.input.type;
+                }
+            });
+        });
+    });
+    // The longer texts first, the title last: it is the name of the element and often not shown.
+    const rank = item => (item.name === 'title' ? 3 : TEXT_FIELDS[types[item.name]]);
+    return node.params
+        .filter(item => typeof types[item.name] !== 'undefined' && typeof item.value === 'string' && item.value.trim() !== '')
+        .map(item => ({ name: item.name, value: item.value, rich: types[item.name] === 'astroideditor' }))
+        .sort((one, other) => rank(one) - rank(other));
+}
+// The settings of an element with a text say that it can be typed in the page.
+// The page tells whether it shows a text of the selected element that can be typed there.
+const canType = ref('');
+const inlineHint = computed(() => (selected.value !== '' && canType.value === selected.value ? t.inlineHint : ''));
+function editText(element) {
+    if (!own(element) || state.value !== 'ready' || busy.value || interact.value) {
+        return;
+    }
+    const path = String(element.path);
+    const node = nodeAt(path);
+    if (!node || kindOf(path) !== 'element') {
+        return;
+    }
+    settle();
+    if (selected.value !== path) {
+        select(path, false);
+    }
+    const fields = textFields(path, node);
+    if (fields.length === 0) {
+        return;
+    }
+    const before = {};
+    fields.forEach(field => { before[field.name] = field.value; });
+    inline = { path, before };
+    tell({ type: 'inline', path, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, fields });
+}
+function inlineText(data) {
+    const path = String(data.element.path);
+    const name = String(data.name);
+    const node = nodeAt(path);
+    if (own(data.element) && inline && inline.path === path && typeof inline.before[name] === 'string' && node && Array.isArray(node.params) && state.value === 'ready') {
+        const value = data.cancel === true ? inline.before[name] : String(data.value);
+        const at = node.params.findIndex(item => item.name === name);
+        if (at > -1 && node.params[at].value !== value) {
+            applyParams(path, node.params.map((item, index) => (index === at ? { name: item.name, value } : item)));
+            if (panel.value && selected.value === path) {
+                panel.value.setParam(name, value);
+            }
+        }
+    }
+    if (data.done === true) {
+        // The page was not refreshed while it was typed in: now it shows what the server makes of it.
+        const shown = inline && inline.path === path && selected.value === path;
+        inline = null;
+        record();
+        if (shown) {
+            panelKey.value++;
+        }
+        flush().then(() => tell({ type: 'refresh' }));
     }
 }
 function selectionLayout() {
@@ -555,7 +641,9 @@ function toolsOf(path) {
     return tools;
 }
 function tellSelection(scroll) {
-    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection });
+    const node = selectedNode.value;
+    const fields = node && kindOf(selected.value) === 'element' ? textFields(selected.value, node) : [];
+    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection, fields });
 }
 function select(path, inFrame) {
     if (!nodeAt(path)) {
@@ -1442,7 +1530,7 @@ onBeforeUnmount(() => {
         <div class="as-builder-body">
             <aside ref="side" class="as-builder-side" :style="sideStyle">
                 <template v-if="state === 'ready'">
-                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
+                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :hint="inlineHint" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
                         <div v-if="selectedNode && sublayoutOf(selectedNode) !== ''" class="as-builder-sublayout" data-part="sublayout">
                             <button type="button" class="as-builder-back" @click="deselect">&larr; {{ t.structure }}</button>
