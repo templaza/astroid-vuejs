@@ -452,11 +452,16 @@
             overflow-y: hidden;
             scrollbar-width: none;
 
+            // The line under the tabs would show below the active tab too: the tab cannot hang over it
+            // in a row that is cut off. The settings start right below, the line is not needed.
+            border-bottom: 0;
+
             &::-webkit-scrollbar {
                 display: none;
             }
             .nav-link {
                 white-space: nowrap;
+                margin-bottom: 0;
             }
         }
         .as-builder-panel-tabs {
