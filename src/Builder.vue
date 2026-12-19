@@ -486,13 +486,19 @@ function onMessage(event) {
         // Until the next page reports, the way back stays open.
         page.value = { url: data.url, title: '', path: pathOf(data.url), first: samePage(data.url, previewUrl), alone: false };
         onPage.value = {};
+    } else if (data.type === 'hover') {
+        // The buttons of the part the pointer is on show without a click. A part of another
+        // layout has none here.
+        if (data.element && own(data.element) && state.value === 'ready' && !interact.value) {
+            tell({ type: 'hovertools', path: data.element.path, layout: data.element.layout, layoutType: data.element.layoutType, tools: toolsOf(String(data.element.path)) });
+        }
     } else if (data.type === 'insert' && data.element) {
         // The + on the line between two sections of the page.
         if (own(data.element)) {
             insertSection(String(data.element.path), data.place === 'after' ? 'after' : 'before');
         }
     } else if (data.type === 'action' && data.element) {
-        if (own(data.element) && (data.name === 'add' || data.element.path === selected.value)) {
+        if (own(data.element) && (data.name === 'add' || data.hover === true || data.element.path === selected.value)) {
             pageAction(data.name, data.element.path);
         }
     } else if (data.type === 'move' && data.element && data.to) {
