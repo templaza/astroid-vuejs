@@ -112,7 +112,11 @@
         flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
-        background: var(--bs-tertiary-bg, #f8f9fa);
+        // Dots, so the room around a narrower screen is not taken for a part of the page, whatever
+        // the colour of the page.
+        background-color: var(--bs-tertiary-bg, #f8f9fa);
+        background-image: radial-gradient(circle, rgba(108, 117, 125, 0.45) 1px, transparent 1.5px);
+        background-size: 14px 14px;
 
         iframe {
             display: block;
@@ -123,7 +127,7 @@
             border: 0;
             background: #fff;
             // A narrower screen is shown in the middle, set off from the room around it.
-            box-shadow: 0 0 0 1px var(--bs-border-color, #dee2e6);
+            box-shadow: 0 0 0 1px var(--bs-border-color, #dee2e6), 0 0 1.5rem rgba(0, 0, 0, 0.12);
         }
     }
     &.as-builder-interact .as-builder-canvas {
