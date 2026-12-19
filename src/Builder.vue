@@ -42,6 +42,9 @@ const t = Object.assign({
     elementsSearch: 'Search elements…',
     elementsNone: 'No element matches your search.',
     elementsSublayouts: 'Sub layouts',
+    inlineHint: 'Double-click the text in the page to type it there.',
+    paddingTop: 'Padding top',
+    paddingBottom: 'Padding bottom',
     addHere: 'A click adds the element to: %s',
     addNew: 'A click adds the element to a new section at the end of the page.',
     collapseAll: 'Collapse all',
@@ -513,6 +516,14 @@ function onMessage(event) {
         } else {
             dropping = null;
         }
+    } else if (data.type === 'spacing' && data.element) {
+        dragPadding(data);
+    } else if (data.type === 'cantype') {
+        canType.value = data.element && own(data.element) && data.can === true ? String(data.element.path) : '';
+    } else if (data.type === 'edittext' && data.element) {
+        editText(data.element);
+    } else if (data.type === 'inline' && data.element) {
+        inlineText(data);
     } else if (data.type === 'shortcut') {
         if (data.name === 'undo') {
             undo();
@@ -521,6 +532,167 @@ function onMessage(event) {
         }
     } else if (data.type === 'error') {
         notice.value = { type: 'warning', text: t.previewError };
+    }
+}
+// ---- padding dragged in the page ------------------------------------------------------------
+
+// The selected part gets a handle at its upper and its lower edge in the page. Dragging one
+// changes the Padding setting of the part, for the screen size that is shown.
+const SPACING_BREAKS = [['mobile', 575.98], ['landscape_mobile', 767.98], ['tablet', 991.98], ['desktop', 1199.98], ['large_desktop', 1399.98], ['larger_desktop', 1600]];
+function fieldTypes(path, node) {
+    const form = config.constant.form_template[formType(path, node)];
+    const types = {};
+    (form && Array.isArray(form.content) ? form.content : []).forEach(fieldset => {
+        Object.values(fieldset && fieldset.childs ? fieldset.childs : {}).forEach(group => {
+            (group && Array.isArray(group.fields) ? group.fields : []).forEach(field => {
+                if (field && field.input) {
+                    types[field.name] = field.input.type;
+                }
+            });
+        });
+    });
+    return types;
+}
+function hasPadding(path, node) {
+    return node.type !== 'sublayout' && fieldTypes(path, node).padding === 'astroidspacing';
+}
+function spacingSet(box, side) {
+    if (!box || typeof box !== 'object') {
+        return false;
+    }
+    const value = box.lock ? box.top : box[side];
+    return value !== null && typeof value !== 'undefined' && value !== '' && (box.unit === 'Custom' || !isNaN(Number(value)));
+}
+function dragPadding(data) {
+    const path = String(data.element.path);
+    const node = nodeAt(path);
+    const side = data.side === 'bottom' ? 'bottom' : 'top';
+    const value = Math.max(0, Math.round(Number(data.value)));
+    if (!own(data.element) || state.value !== 'ready' || busy.value || !node || isNaN(value) || !hasPadding(path, node)) {
+        tell({ type: 'refresh' });
+        return;
+    }
+    settle();
+    const params = Array.isArray(node.params) ? node.params.slice() : [];
+    const at = params.findIndex(item => item.name === 'padding');
+    let all = {};
+    try {
+        const kept = at > -1 && typeof params[at].value === 'string' && params[at].value !== '' ? JSON.parse(params[at].value) : (at > -1 ? params[at].value : null);
+        all = kept && typeof kept === 'object' && !Array.isArray(kept) ? JSON.parse(JSON.stringify(kept)) : {};
+    } catch (error) {
+        all = {};
+    }
+    // The value goes where the page takes it from at this width: the narrowest screen size that
+    // has one, or else all screens (the size that is shown, when a smaller screen is previewed).
+    const width = Number(data.width) > 0 ? Number(data.width) : 99999;
+    const fitting = SPACING_BREAKS.filter(item => item[1] >= width).map(item => item[0]);
+    const device = fitting.find(name => spacingSet(all[name], side)) || (widestShown.value || fitting.length === 0 ? 'global' : fitting[0]);
+    const box = Object.assign({ top: null, right: null, bottom: null, left: null, lock: false, unit: 'px' }, all[device] && typeof all[device] === 'object' ? all[device] : {});
+    const now = data.now && typeof data.now === 'object' ? data.now : {};
+    const px = name => Math.max(0, Math.round(Number(now[name]) || 0));
+    if (box.lock) {
+        // One value for all sides: the other sides keep it.
+        const one = box.unit === 'px' && spacingSet(box, 'top') ? box.top : px(side === 'top' ? 'bottom' : 'top');
+        ['top', 'right', 'bottom', 'left'].forEach(name => { box[name] = box.unit === 'px' ? one : px(name); });
+        box.lock = false;
+        box.unit = 'px';
+    } else if (box.unit !== 'px') {
+        // Another unit: the sides that are set keep their size, in px.
+        ['top', 'right', 'bottom', 'left'].forEach(name => { box[name] = spacingSet(box, name) ? px(name) : null; });
+        box.unit = 'px';
+    }
+    box[side] = value;
+    all[device] = box;
+    const text = JSON.stringify(all);
+    if (at > -1) {
+        params[at] = { name: 'padding', value: text };
+    } else {
+        params.push({ name: 'padding', value: text });
+    }
+    applyParams(path, params);
+    record();
+    if (selected.value === path) {
+        panelKey.value++;
+    }
+}
+
+// ---- text typed in the page -----------------------------------------------------------------
+
+// A double click on an element of the page: the text it shows can be typed there. The page gets
+// the text fields of the element and looks for the part that shows one of them as it is stored.
+const TEXT_FIELDS = { astroideditor: 0, astroidtextarea: 1, astroidtext: 2 };
+let inline = null; // { path, before: { name: value } }
+function textFields(path, node) {
+    const form = config.constant.form_template[formType(path, node)];
+    if (!form || !Array.isArray(form.content) || node.type === 'sublayout' || !Array.isArray(node.params)) {
+        return [];
+    }
+    const types = {};
+    form.content.forEach(fieldset => {
+        Object.values(fieldset && fieldset.childs ? fieldset.childs : {}).forEach(group => {
+            (group && Array.isArray(group.fields) ? group.fields : []).forEach(field => {
+                if (field && field.input && typeof TEXT_FIELDS[field.input.type] !== 'undefined') {
+                    types[field.name] = field.input.type;
+                }
+            });
+        });
+    });
+    // The longer texts first, the title last: it is the name of the element and often not shown.
+    const rank = item => (item.name === 'title' ? 3 : TEXT_FIELDS[types[item.name]]);
+    return node.params
+        .filter(item => typeof types[item.name] !== 'undefined' && typeof item.value === 'string' && item.value.trim() !== '')
+        .map(item => ({ name: item.name, value: item.value, rich: types[item.name] === 'astroideditor' }))
+        .sort((one, other) => rank(one) - rank(other));
+}
+// The settings of an element with a text say that it can be typed in the page.
+// The page tells whether it shows a text of the selected element that can be typed there.
+const canType = ref('');
+const inlineHint = computed(() => (selected.value !== '' && canType.value === selected.value ? t.inlineHint : ''));
+function editText(element) {
+    if (!own(element) || state.value !== 'ready' || busy.value || interact.value) {
+        return;
+    }
+    const path = String(element.path);
+    const node = nodeAt(path);
+    if (!node || kindOf(path) !== 'element') {
+        return;
+    }
+    settle();
+    if (selected.value !== path) {
+        select(path, false);
+    }
+    const fields = textFields(path, node);
+    if (fields.length === 0) {
+        return;
+    }
+    const before = {};
+    fields.forEach(field => { before[field.name] = field.value; });
+    inline = { path, before };
+    tell({ type: 'inline', path, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, fields });
+}
+function inlineText(data) {
+    const path = String(data.element.path);
+    const name = String(data.name);
+    const node = nodeAt(path);
+    if (own(data.element) && inline && inline.path === path && typeof inline.before[name] === 'string' && node && Array.isArray(node.params) && state.value === 'ready') {
+        const value = data.cancel === true ? inline.before[name] : String(data.value);
+        const at = node.params.findIndex(item => item.name === name);
+        if (at > -1 && node.params[at].value !== value) {
+            applyParams(path, node.params.map((item, index) => (index === at ? { name: item.name, value } : item)));
+            if (panel.value && selected.value === path) {
+                panel.value.setParam(name, value);
+            }
+        }
+    }
+    if (data.done === true) {
+        // The page was not refreshed while it was typed in: now it shows what the server makes of it.
+        const shown = inline && inline.path === path && selected.value === path;
+        inline = null;
+        record();
+        if (shown) {
+            panelKey.value++;
+        }
+        flush().then(() => tell({ type: 'refresh' }));
     }
 }
 function selectionLayout() {
@@ -555,7 +727,9 @@ function toolsOf(path) {
     return tools;
 }
 function tellSelection(scroll) {
-    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection });
+    const node = selectedNode.value;
+    const fields = node && kindOf(selected.value) === 'element' ? textFields(selected.value, node) : [];
+    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection, fields, padding: !!node && hasPadding(selected.value, node), paddingNames: { top: t.paddingTop, bottom: t.paddingBottom } });
 }
 function select(path, inFrame) {
     if (!nodeAt(path)) {
@@ -1442,7 +1616,7 @@ onBeforeUnmount(() => {
         <div class="as-builder-body">
             <aside ref="side" class="as-builder-side" :style="sideStyle">
                 <template v-if="state === 'ready'">
-                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
+                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :hint="inlineHint" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
                     <template v-else>
                         <div v-if="selectedNode && sublayoutOf(selectedNode) !== ''" class="as-builder-sublayout" data-part="sublayout">
                             <button type="button" class="as-builder-back" @click="deselect">&larr; {{ t.structure }}</button>

@@ -12,6 +12,7 @@ const props = defineProps({
     form: { type: Object, required: true },
     label: { type: String, default: '' },
     colorMode: { type: Number, default: 0 },
+    hint: { type: String, default: '' },
     layoutType: { type: String, default: '' },
     text: { type: Object, default: () => ({}) }
 });
@@ -127,7 +128,20 @@ function flush() {
         push();
     }
 }
-defineExpose({ flush });
+// A text that was typed in the page: the field shows it, and it is not passed on again.
+function setParam(name, value) {
+    if (!ready || typeof params.value[name] === 'undefined') {
+        return;
+    }
+    flush();
+    params.value[name] = value;
+    nextTick(() => {
+        clearTimeout(timer);
+        timer = null;
+        last = JSON.stringify(collect());
+    });
+}
+defineExpose({ flush, setParam });
 onBeforeUnmount(() => {
     if (tabsWatch) {
         tabsWatch.disconnect();
@@ -185,6 +199,7 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
             </div>
         </div>
         <div class="as-builder-panel-body">
+            <p v-if="props.hint !== '' && activeTab === 0" class="form-text mt-0 mb-3" data-note="inline-hint"><i class="fa-solid fa-i-cursor me-1" aria-hidden="true"></i>{{ props.hint }}</p>
             <div v-for="(fieldset, idx) in form.content" :key="fieldset.name" v-show="idx === activeTab" role="tabpanel">
                 <div v-for="(group, gid) in fieldset.childs" :key="gid" :class="`group-` + gid" v-show="checkShowGroup(group.fields)">
                     <div v-if="group.title || group.description" class="heading-group mb-4">
