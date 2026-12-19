@@ -578,6 +578,15 @@
     opacity: 1;
 }
 
+// A dialog of a field (the media library, the preloader list) opens inside the builder, which lies
+// below the backdrop Bootstrap adds to the page: the dialog dims the builder itself instead.
+.as-builder .modal {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+.modal-backdrop {
+    display: none;
+}
+
 // The element picker is shown outside .astroid-layout here, where its styles live for the layout builder.
 .astroid-modal {
     .astroid-element-nav {

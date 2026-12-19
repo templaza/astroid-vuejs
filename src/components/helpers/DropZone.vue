@@ -73,6 +73,10 @@ const saveFiles = (files) => {
                     "Content-Type": "multipart/form-data",
                 },
             }).then((response) => {
+                // The server answers a refused file with a message, not with an error status.
+                if (response.data && response.data.status === 'error') {
+                    showAlert(files[x].name + ': ' + (response.data.message || t('ASTROID_MANAGER_REQUEST_FAILED', 'The request failed. Check your connection and try again.')));
+                }
                 if (x === files.length - 1) {
                     emit('update:media');
                 }
