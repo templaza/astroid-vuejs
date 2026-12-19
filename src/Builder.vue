@@ -486,6 +486,11 @@ function onMessage(event) {
         // Until the next page reports, the way back stays open.
         page.value = { url: data.url, title: '', path: pathOf(data.url), first: samePage(data.url, previewUrl), alone: false };
         onPage.value = {};
+    } else if (data.type === 'insert' && data.element) {
+        // The + on the line between two sections of the page.
+        if (own(data.element)) {
+            insertSection(String(data.element.path), data.place === 'after' ? 'after' : 'before');
+        }
     } else if (data.type === 'action' && data.element) {
         if (own(data.element) && (data.name === 'add' || data.element.path === selected.value)) {
             pageAction(data.name, data.element.path);
@@ -544,7 +549,7 @@ function toolsOf(path) {
     return tools;
 }
 function tellSelection(scroll) {
-    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value) });
+    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection });
 }
 function select(path, inFrame) {
     if (!nodeAt(path)) {
@@ -924,6 +929,15 @@ function act(name, path) {
         ops.toggleState(node);
         restructured('');
     }
+}
+// A new section before or after a section of the layout, once its columns are chosen.
+function insertSection(path, place) {
+    if (state.value !== 'ready' || busy.value || !nodeAt(path) || kindOf(path) !== 'section' || ops.parentOf(path) !== '') {
+        return;
+    }
+    settle();
+    const at = ops.indexOf(path) + (place === 'after' ? 1 : 0);
+    asking.value = { what: 'grid', then: grid => { const added = ops.insertAt(layout.value, '', at, ops.newSection(grid, t.newSection)); restructured('', added); } };
 }
 function join(parent, index) {
     return parent === '' ? String(index) : parent + '/' + index;
