@@ -43,6 +43,8 @@ const t = Object.assign({
     elementsNone: 'No element matches your search.',
     elementsSublayouts: 'Sub layouts',
     inlineHint: 'Double-click the text in the page to type it there.',
+    paddingTop: 'Padding top',
+    paddingBottom: 'Padding bottom',
     addHere: 'A click adds the element to: %s',
     addNew: 'A click adds the element to a new section at the end of the page.',
     collapseAll: 'Collapse all',
@@ -514,6 +516,8 @@ function onMessage(event) {
         } else {
             dropping = null;
         }
+    } else if (data.type === 'spacing' && data.element) {
+        dragPadding(data);
     } else if (data.type === 'cantype') {
         canType.value = data.element && own(data.element) && data.can === true ? String(data.element.path) : '';
     } else if (data.type === 'edittext' && data.element) {
@@ -530,6 +534,88 @@ function onMessage(event) {
         notice.value = { type: 'warning', text: t.previewError };
     }
 }
+// ---- padding dragged in the page ------------------------------------------------------------
+
+// The selected part gets a handle at its upper and its lower edge in the page. Dragging one
+// changes the Padding setting of the part, for the screen size that is shown.
+const SPACING_BREAKS = [['mobile', 575.98], ['landscape_mobile', 767.98], ['tablet', 991.98], ['desktop', 1199.98], ['large_desktop', 1399.98], ['larger_desktop', 1600]];
+function fieldTypes(path, node) {
+    const form = config.constant.form_template[formType(path, node)];
+    const types = {};
+    (form && Array.isArray(form.content) ? form.content : []).forEach(fieldset => {
+        Object.values(fieldset && fieldset.childs ? fieldset.childs : {}).forEach(group => {
+            (group && Array.isArray(group.fields) ? group.fields : []).forEach(field => {
+                if (field && field.input) {
+                    types[field.name] = field.input.type;
+                }
+            });
+        });
+    });
+    return types;
+}
+function hasPadding(path, node) {
+    return node.type !== 'sublayout' && fieldTypes(path, node).padding === 'astroidspacing';
+}
+function spacingSet(box, side) {
+    if (!box || typeof box !== 'object') {
+        return false;
+    }
+    const value = box.lock ? box.top : box[side];
+    return value !== null && typeof value !== 'undefined' && value !== '' && (box.unit === 'Custom' || !isNaN(Number(value)));
+}
+function dragPadding(data) {
+    const path = String(data.element.path);
+    const node = nodeAt(path);
+    const side = data.side === 'bottom' ? 'bottom' : 'top';
+    const value = Math.max(0, Math.round(Number(data.value)));
+    if (!own(data.element) || state.value !== 'ready' || busy.value || !node || isNaN(value) || !hasPadding(path, node)) {
+        tell({ type: 'refresh' });
+        return;
+    }
+    settle();
+    const params = Array.isArray(node.params) ? node.params.slice() : [];
+    const at = params.findIndex(item => item.name === 'padding');
+    let all = {};
+    try {
+        const kept = at > -1 && typeof params[at].value === 'string' && params[at].value !== '' ? JSON.parse(params[at].value) : (at > -1 ? params[at].value : null);
+        all = kept && typeof kept === 'object' && !Array.isArray(kept) ? JSON.parse(JSON.stringify(kept)) : {};
+    } catch (error) {
+        all = {};
+    }
+    // The value goes where the page takes it from at this width: the narrowest screen size that
+    // has one, or else all screens (the size that is shown, when a smaller screen is previewed).
+    const width = Number(data.width) > 0 ? Number(data.width) : 99999;
+    const fitting = SPACING_BREAKS.filter(item => item[1] >= width).map(item => item[0]);
+    const device = fitting.find(name => spacingSet(all[name], side)) || (widestShown.value || fitting.length === 0 ? 'global' : fitting[0]);
+    const box = Object.assign({ top: null, right: null, bottom: null, left: null, lock: false, unit: 'px' }, all[device] && typeof all[device] === 'object' ? all[device] : {});
+    const now = data.now && typeof data.now === 'object' ? data.now : {};
+    const px = name => Math.max(0, Math.round(Number(now[name]) || 0));
+    if (box.lock) {
+        // One value for all sides: the other sides keep it.
+        const one = box.unit === 'px' && spacingSet(box, 'top') ? box.top : px(side === 'top' ? 'bottom' : 'top');
+        ['top', 'right', 'bottom', 'left'].forEach(name => { box[name] = box.unit === 'px' ? one : px(name); });
+        box.lock = false;
+        box.unit = 'px';
+    } else if (box.unit !== 'px') {
+        // Another unit: the sides that are set keep their size, in px.
+        ['top', 'right', 'bottom', 'left'].forEach(name => { box[name] = spacingSet(box, name) ? px(name) : null; });
+        box.unit = 'px';
+    }
+    box[side] = value;
+    all[device] = box;
+    const text = JSON.stringify(all);
+    if (at > -1) {
+        params[at] = { name: 'padding', value: text };
+    } else {
+        params.push({ name: 'padding', value: text });
+    }
+    applyParams(path, params);
+    record();
+    if (selected.value === path) {
+        panelKey.value++;
+    }
+}
+
 // ---- text typed in the page -----------------------------------------------------------------
 
 // A double click on an element of the page: the text it shows can be typed there. The page gets
@@ -643,7 +729,7 @@ function toolsOf(path) {
 function tellSelection(scroll) {
     const node = selectedNode.value;
     const fields = node && kindOf(selected.value) === 'element' ? textFields(selected.value, node) : [];
-    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection, fields });
+    tell({ type: 'select', path: selected.value, layout: selectionLayout().layout, layoutType: selectionLayout().layoutType, scroll: scroll === true, tools: toolsOf(selected.value), insertLabel: t.addSection, fields, padding: !!node && hasPadding(selected.value, node), paddingNames: { top: t.paddingTop, bottom: t.paddingBottom } });
 }
 function select(path, inFrame) {
     if (!nodeAt(path)) {
