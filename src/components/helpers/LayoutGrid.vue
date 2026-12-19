@@ -3,7 +3,9 @@ import { onMounted, ref } from 'vue';
 import { useT } from "../../services/language.js";
 const t = useT();
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
-const props = defineProps(['element']);
+// sublayouts: sub layouts that can take the place of a new section (the Front-end Builder offers
+// them when a section is added); choosing one is answered with that sub layout instead of a grid.
+const props = defineProps(['element', 'sublayouts', 'sublayoutsTitle']);
 const grids = [
     [12],
     [10, 2],
@@ -57,6 +59,18 @@ function chooseGrid(grid) {
                         <div class="astroid-grid" @click="chooseGrid([0])">
                             <div class="border py-5 text-center astroid-grid-column">
                                 Custom
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="Array.isArray(props.sublayouts) && props.sublayouts.length" class="astroid-grid-sublayouts mt-4" data-list="sublayouts">
+                        <h5 class="mb-3">{{ props.sublayoutsTitle || t('ASTROID_MANAGER_SUBLAYOUTS', 'Sub layouts') }}</h5>
+                        <div class="row row-cols-xl-4 row-cols-lg-3 row-cols-2 g-3">
+                            <div v-for="sublayout in props.sublayouts" :key="sublayout.name">
+                                <div class="addon-block card card-default card-body align-items-center justify-content-center" data-choice="sublayout" :data-name="sublayout.name" @click="emit('update:saveElement', sublayout)">
+                                    <img v-if="sublayout.thumbnail" class="img-fluid" :src="sublayout.thumbnail" :alt="sublayout.title">
+                                    <i v-else class="fa-2x mb-2 text-body-tertiary as-icon as-icon-layers"></i>
+                                    <div class="form-text">{{ sublayout.title }}</div>
+                                </div>
                             </div>
                         </div>
                     </div>
