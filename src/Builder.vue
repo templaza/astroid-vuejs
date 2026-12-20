@@ -7,6 +7,7 @@ import { translate } from './services/language.js';
 import { askConfirm, setDialogLabels } from './services/dialog.js';
 import { setNotifyLabels } from './services/notify.js';
 import * as ops from './services/builderLayout.js';
+import BuilderAi from './components/builder/BuilderAi.vue';
 import BuilderElements from './components/builder/BuilderElements.vue';
 import BuilderPanel from './components/builder/BuilderPanel.vue';
 import BuilderTree from './components/builder/BuilderTree.vue';
@@ -29,7 +30,8 @@ import './assets/builder.scss'
  *
  * config: endpoint, token, target ({style} or {type, template, name}), title, return, text, theme,
  * colorMode (1 when the template has a dark colour mode), keepalive ({url, interval}), constant
- * and language (the same as the Layout Builder gets).
+ * and language (the same as the Layout Builder gets), and ai when the AI may be used here
+ * ({languages, language, open}: open starts the builder with the AI dialog).
  */
 const props = defineProps(['config']);
 const config = props.config;
@@ -71,7 +73,38 @@ const t = Object.assign({
     sublayoutTitle: 'Sub layout: %s',
     tabsBack: 'Earlier tabs',
     tabsOn: 'More tabs',
-    resizeSide: 'Drag to resize the sidebar. Double-click to reset the width.'
+    resizeSide: 'Drag to resize the sidebar. Double-click to reset the width.',
+    aiButton: 'Create with AI',
+    aiBeta: 'Beta',
+    aiTitle: 'Create a page with AI',
+    aiPrompt: 'Describe the page you want',
+    aiPromptHint: 'For example: a landing page for a yoga studio, with the classes, the teachers, the prices and a contact form.',
+    aiIdeas: 'Start from:',
+    aiIdeaCompany: 'Company',
+    aiIdeaCompanyText: 'An "About us" page for a company: who we are, what we do, our values, the team and how to reach us.',
+    aiIdeaProduct: 'Product',
+    aiIdeaProductText: 'A landing page for a product: what it does, its main features, what customers say, the prices, frequent questions and a call to action.',
+    aiIdeaPortfolio: 'Portfolio',
+    aiIdeaPortfolioText: 'A portfolio page: a short introduction, a gallery of recent work, the services offered, what clients say and a way to get in touch.',
+    aiIdeaContact: 'Contact',
+    aiIdeaContactText: 'A contact page: address, phone and opening hours, a contact form and frequent questions.',
+    aiLanguage: 'Language of the page',
+    aiPrivacy: 'Your description and the list of the widgets of this site are sent to the AI provider that is set in the options of Astroid.',
+    aiCancel: 'Cancel',
+    aiOutline: 'Suggest an outline',
+    aiOutlining: 'Thinking about the page…',
+    aiOutlineHelp: 'This is the page section by section. Change the texts, reorder, remove or add sections, then generate the page.',
+    aiSectionName: 'Section',
+    aiSectionBrief: 'What the section says',
+    aiAddSection: 'Add a section',
+    aiBack: 'Back',
+    aiGenerate: 'Generate page',
+    aiGenerating: 'Building section {n} of {total}: {name}',
+    aiStop: 'Stop',
+    aiDone: '{n} sections were added to the page. Undo takes them out again.',
+    aiStopped: 'Stopped. {n} sections were added to the page.',
+    aiFailed: 'The section "{name}" could not be built: {error}',
+    aiRetry: 'Try again'
 }, config.text || {});
 
 provide('theme', ref(config.theme === 'dark' ? 'dark' : 'light'));
@@ -261,7 +294,8 @@ let leaving = false;
 function fields(task, extra) {
     const data = new URLSearchParams();
     data.append('option', 'com_astroid');
-    data.append('task', 'builder.' + task);
+    // A task of the builder, or the full name of one of another controller (ai.outline).
+    data.append('task', task.indexOf('.') === -1 ? 'builder.' + task : task);
     data.append(config.token, '1');
     Object.keys(config.target).forEach(key => data.append(key, config.target[key]));
     Object.keys(extra || {}).forEach(key => data.append(key, extra[key]));
@@ -1006,6 +1040,10 @@ function onKey(event) {
         endGrab(false);
         return;
     }
+    if (event.key === 'Escape' && aiOpen.value) {
+        // The dialog closes itself and keeps what was typed.
+        return;
+    }
     if (event.key === 'Escape' && asking.value) {
         event.preventDefault();
         answer(null);
@@ -1025,7 +1063,7 @@ function onKey(event) {
     if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
         return;
     }
-    if (asking.value || document.querySelector('.modal.show, .modal.d-block, .as-dialog')) {
+    if (asking.value || aiOpen.value || document.querySelector('.modal.show, .modal.d-block, .as-dialog')) {
         return;
     }
     event.preventDefault();
@@ -1406,6 +1444,115 @@ function answer(value) {
         then(value);
     }
 }
+// ---- a page made with AI --------------------------------------------------------------------
+
+// The AI writes the page section by section (task=ai.* of com_astroid). Each section goes into the
+// layout as soon as it is there, so the page grows in the preview; the whole page is one step of
+// the history. Nothing can be changed by hand meanwhile.
+const ai = config.ai && typeof config.ai === 'object' ? config.ai : null;
+const aiOpen = ref(false);
+const aiKept = ref(null);          // what the dialog held when it was closed
+const aiRun = ref(null);           // { n, total, name } while sections are built
+let aiStop = false;
+const canAi = computed(() => !!ai && !!target.value && target.value.type !== 'article_layouts');
+function aiMessage(error) {
+    return plain(error && error.response && error.response.data && error.response.data.message ? error.response.data.message : (error && error.message)) || t.error;
+}
+async function aiAsk(task, extra) {
+    try {
+        return await post('ai.' + task, extra);
+    } catch (error) {
+        if (error && error.response && error.response.status === 423) {
+            // The layout is not checked out any more: nothing of this page can be saved.
+            fail(error);
+        }
+        throw new Error(aiMessage(error));
+    }
+}
+function showAi() {
+    if (canAi.value && state.value === 'ready' && !busy.value) {
+        settle();
+        aiOpen.value = true;
+    }
+}
+function closeAi(kept) {
+    aiKept.value = kept || null;
+    aiOpen.value = false;
+}
+// The sections of the page go above the area of the component (the content of the menu item),
+// or to the end of a layout that has none.
+function aiPlace() {
+    const sections = (layout.value && layout.value.sections) || [];
+    const at = sections.findIndex(section => (section.rows || []).some(row => (row.cols || []).some(column => (column.elements || []).some(element => element.type === 'component'))));
+    return at === -1 ? sections.length : at;
+}
+async function aiGenerate(plan, from, at, done) {
+    if (state.value !== 'ready' || busy.value || !plan || !Array.isArray(plan.outline) || plan.outline.length === 0) {
+        return;
+    }
+    aiOpen.value = false;
+    aiKept.value = null;
+    settle();
+    if (selected.value !== '') {
+        deselect();
+    }
+    sideTab.value = 'structure';
+    busy.value = true;
+    aiStop = false;
+    notice.value = null;
+    let index = typeof from === 'number' ? from : 0;
+    let place = typeof at === 'number' ? Math.min(at, layout.value.sections.length) : aiPlace();
+    let added = typeof done === 'number' ? done : 0;
+    let failure = null;
+    const outline = JSON.stringify(plan.outline);
+    try {
+        for (; index < plan.outline.length && !aiStop; index++) {
+            aiRun.value = { n: index + 1, total: plan.outline.length, name: plan.outline[index].name };
+            let data = null;
+            // A request that fails is sent once more before the editor is asked.
+            for (let attempt = 0; attempt < 2 && data === null && !aiStop && state.value === 'ready'; attempt++) {
+                try {
+                    data = await aiAsk('section', { prompt: plan.prompt, language: plan.language, outline, index });
+                    failure = null;
+                } catch (error) {
+                    failure = error;
+                }
+            }
+            if (state.value !== 'ready') {
+                return;
+            }
+            if (data === null || !data.section || !Array.isArray(data.section.rows)) {
+                break;
+            }
+            if (aiStop) {
+                // The answer came after Stop: it is not wanted any more.
+                break;
+            }
+            const path = ops.insertAt(layout.value, '', place, normalize({ sections: [data.section] }).sections[0]);
+            place++;
+            added++;
+            reveal = path;
+            scheduleDraft();
+        }
+    } finally {
+        aiRun.value = null;
+        busy.value = false;
+        if (state.value === 'ready') {
+            record();
+            panelKey.value++;
+        }
+    }
+    if (failure && !aiStop && index < plan.outline.length) {
+        const resume = () => { notice.value = null; aiGenerate(plan, index, place, added); };
+        notice.value = { type: 'danger', text: t.aiFailed.replace('{name}', () => plan.outline[index].name).replace('{error}', () => failure.message), action: resume, actionText: t.aiRetry };
+    } else if (added > 0) {
+        notice.value = { type: 'success', text: (aiStop ? t.aiStopped : t.aiDone).replace('{n}', added) };
+    }
+}
+function stopAi() {
+    aiStop = true;
+}
+
 provide('builderTree', {
     text: t,
     selected,
@@ -1595,6 +1742,9 @@ onMounted(async () => {
     }
     try {
         await open(true);
+        if (ai && ai.open === true) {
+            showAi();
+        }
     } catch (error) {
         fail(error);
         state.value = 'ended';
@@ -1621,6 +1771,7 @@ onBeforeUnmount(() => {
         <header class="as-builder-bar">
             <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="close" :disabled="busy" @click="close">&larr; {{ t.close }}</button>
             <button type="button" class="btn btn-sm btn-as btn-as-primary as-builder-plus" data-action="elements" :title="t.addElement" :aria-label="t.addElement" :disabled="state !== 'ready'" @click="showElements"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <button v-if="canAi" type="button" class="btn btn-sm btn-as btn-as-light as-builder-ai-button" data-action="ai" :title="t.aiTitle" :disabled="state !== 'ready' || busy" @click="showAi"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span class="ms-1">{{ t.aiButton }}</span><span class="badge text-bg-warning ms-1">{{ t.aiBeta }}</span></button>
             <h1 class="as-builder-title text-truncate">{{ config.title }}</h1>
             <span v-if="noArticle && page.first" class="as-builder-page" data-note="no-article">
                 <span class="text-truncate" :title="t.previewNoArticle">{{ t.previewNoArticle }}</span>
@@ -1648,6 +1799,11 @@ onBeforeUnmount(() => {
             <button v-if="notice.action" type="button" class="btn btn-sm btn-as btn-as-light ms-3" @click="notice.action">{{ notice.actionText }}</button>
             <button v-if="state === 'ready'" type="button" class="btn-close ms-auto" :aria-label="t.dismiss" @click="notice = null"></button>
         </div>
+        <div v-if="aiRun" class="as-builder-notice as-builder-ai-run alert alert-info m-0 rounded-0" role="status" aria-live="polite" data-part="ai-run">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            <span>{{ t.aiGenerating.replace('{n}', aiRun.n).replace('{total}', aiRun.total).replace('{name}', () => aiRun.name) }}</span>
+            <button type="button" class="btn btn-sm btn-as btn-as-light ms-3" data-action="ai-stop" @click="stopAi">{{ t.aiStop }}</button>
+        </div>
         <div class="as-builder-body">
             <aside ref="side" class="as-builder-side" :style="sideStyle">
                 <template v-if="state === 'ready'">
@@ -1673,6 +1829,7 @@ onBeforeUnmount(() => {
             <div class="as-builder-resize" role="separator" aria-orientation="vertical" tabindex="0" :title="t.resizeSide" :aria-label="t.resizeSide" :aria-valuemin="SIDE_MIN" :aria-valuenow="sideWidth > 0 ? sideWidth : undefined" @pointerdown="onSideDown" @pointermove="onSideMove" @pointerup="onSideUp" @pointercancel="onSideUp" @lostpointercapture="onSideUp" @dblclick="sideReset" @keydown="onSideKey"></div>
             <LayoutGrid v-if="asking && asking.what === 'grid'" :sublayouts="asking.section && elementSource === 'root' ? sectionSublayouts : []" :sublayoutsTitle="t.elementsSublayouts" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
+            <BuilderAi v-if="aiOpen && ai" :ai="ai" :ask="aiAsk" :text="t" :start="aiKept" @close="closeAi" @generate="aiGenerate" />
             <div v-if="ghost" class="as-builder-ghost" :style="{ left: ghost.x + 'px', top: ghost.y + 'px' }">{{ ghost.title }}</div>
             <main ref="canvas" class="as-builder-canvas">
                 <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview" :style="frameStyle"></iframe>

@@ -204,6 +204,33 @@
     .as-builder-plus {
         flex: 0 0 auto;
     }
+    // The page made with AI: the button of the bar, the dialog and the line that says how far it is.
+    .as-builder-ai-button {
+        flex: 0 0 auto;
+        .badge {
+            font-size: 0.625rem;
+            vertical-align: text-top;
+        }
+    }
+    .as-builder-ai {
+        .modal-title .badge {
+            font-size: 0.6875rem;
+            vertical-align: middle;
+        }
+        .as-builder-ai-ideas {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.375rem;
+        }
+        .as-builder-ai-number {
+            flex: 0 0 1.75rem;
+            line-height: 1.9;
+            text-align: center;
+            font-weight: 600;
+            color: var(--bs-secondary-color, #6c757d);
+        }
+    }
     .as-builder-element {
         position: relative;
     }
