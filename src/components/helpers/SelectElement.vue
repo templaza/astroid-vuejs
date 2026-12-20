@@ -135,7 +135,8 @@ function selectElement(addon) {
                                     <h5 class="mt-1 mb-0">{{ order_key }}</h5>
                                 </div>
                                 <div v-for="addon in addons" v-show="currentFilter === '' || addon.category.includes(currentFilter)" :class="`order-` + addon.order">
-                                    <div class="addon-block card card-default card-body align-items-center justify-content-center" @click="selectElement(addon)">
+                                    <div class="addon-block card card-default card-body align-items-center justify-content-center position-relative" @click="selectElement(addon)">
+                                        <span v-if="addon.pro" class="badge text-bg-danger position-absolute top-0 end-0 m-1" data-mark="pro">PRO</span>
                                         <ElementIcon class="fa-2x mb-2 text-body-tertiary" :icon="addon.icon" />
                                         <div class="form-text">{{ addon.title }}</div>
                                     </div>
