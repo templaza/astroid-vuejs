@@ -596,6 +596,16 @@
             white-space: nowrap;
         }
     }
+    .as-builder-panel-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+
+        .badge {
+            font-size: 0.625rem;
+            vertical-align: text-top;
+        }
+    }
     .as-builder-panel-body {
         padding: 0.75rem 0.625rem 3rem;
     }

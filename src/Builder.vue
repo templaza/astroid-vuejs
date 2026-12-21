@@ -8,6 +8,7 @@ import { askConfirm, setDialogLabels } from './services/dialog.js';
 import { setNotifyLabels } from './services/notify.js';
 import * as ops from './services/builderLayout.js';
 import BuilderAi from './components/builder/BuilderAi.vue';
+import BuilderAiAction from './components/builder/BuilderAiAction.vue';
 import BuilderElements from './components/builder/BuilderElements.vue';
 import BuilderPanel from './components/builder/BuilderPanel.vue';
 import BuilderTree from './components/builder/BuilderTree.vue';
@@ -111,7 +112,18 @@ const t = Object.assign({
     aiSectionPromptHint: 'For example: three reasons to choose us, each with an icon, a heading and two sentences.',
     aiSectionGenerate: 'Generate section',
     aiSectionNew: 'New section',
-    aiSectionDone: 'The section was added to the page. Undo takes it out again.'
+    aiSectionDone: 'The section was added to the page. Undo takes it out again.',
+    aiIdeaLibrary: 'More ideas from the library…',
+    aiActionHelp: 'The AI changes the texts of this widget: %s. Its design and settings stay as they are.',
+    aiActionOption: 'What to do',
+    aiActionLanguage: 'Language',
+    aiActionNote: 'Anything else the AI should know (optional)',
+    aiActionNoteHint: 'For example: mention the free trial.',
+    aiActionPrivacy: 'The texts of this widget are sent to the AI provider that is set in the options of Astroid.',
+    aiActionRun: 'Apply',
+    aiActionWorking: 'Writing…',
+    aiActionDone: 'The texts were changed. Undo brings the old ones back.',
+    aiActionSame: 'The AI left the texts as they are.'
 }, config.text || {});
 
 provide('theme', ref(config.theme === 'dark' ? 'dark' : 'light'));
@@ -1576,6 +1588,87 @@ async function aiGenerate(plan, from, at, done) {
 function stopAi() {
     aiStop = true;
 }
+// What the plugins of the site let the AI do with the texts of one widget (config.ai.actions).
+// The server answers with the texts to change: each is put into the element, a list item by its
+// position, and all of them are one step of the history.
+const aiActions = computed(() => (canAi.value && Array.isArray(ai.actions) && selected.value !== '' && kindOf(selected.value) === 'element' ? ai.actions.filter(action => action && action.name && action.label) : []));
+const aiAction = ref(null);        // { action, path, id, widget } while its dialog is open
+function showAiAction(action) {
+    const node = selectedNode.value;
+    if (!node || !canAi.value || state.value !== 'ready' || busy.value) {
+        return;
+    }
+    settle();
+    aiAction.value = { action, path: selected.value, id: node.id, widget: labelOf(selected.value, node) };
+}
+function aiPatch(node, patch) {
+    let changed = 0;
+    const params = Array.isArray(node.params) ? node.params : [];
+    const texts = patch && patch.params && typeof patch.params === 'object' ? patch.params : {};
+    const lists = patch && patch.lists && typeof patch.lists === 'object' ? patch.lists : {};
+    params.forEach(param => {
+        if (typeof texts[param.name] === 'string' && typeof param.value === 'string' && param.value !== texts[param.name]) {
+            param.value = texts[param.name];
+            changed++;
+        }
+        if (!Array.isArray(lists[param.name])) {
+            return;
+        }
+        // The items of a list are kept as JSON in most widgets.
+        const packed = typeof param.value === 'string';
+        let items = null;
+        try {
+            items = packed ? JSON.parse(param.value) : JSON.parse(JSON.stringify(param.value));
+        } catch (error) {
+            items = null;
+        }
+        if (!Array.isArray(items)) {
+            return;
+        }
+        let touched = false;
+        lists[param.name].forEach((own, index) => {
+            const item = items[index];
+            if (!own || typeof own !== 'object' || !item || !Array.isArray(item.params)) {
+                return;
+            }
+            item.params.forEach(field => {
+                if (typeof own[field.name] === 'string' && typeof field.value === 'string' && field.value !== own[field.name]) {
+                    field.value = own[field.name];
+                    touched = true;
+                    changed++;
+                }
+            });
+        });
+        if (touched) {
+            param.value = packed ? JSON.stringify(items) : items;
+        }
+    });
+    return changed;
+}
+async function aiRunAction(fields) {
+    const open = aiAction.value;
+    const node = open ? nodeAt(open.path) : null;
+    if (!open || !node || node.id !== open.id) {
+        throw new Error(t.error);
+    }
+    const element = {
+        type: node.type,
+        params: (Array.isArray(node.params) ? node.params : []).map(param => ({ name: param.name, value: param.value !== null && typeof param.value === 'object' ? JSON.stringify(param.value) : param.value }))
+    };
+    const data = await aiAsk('run', Object.assign({}, fields, { element: JSON.stringify(element) }));
+    const now = nodeAt(open.path);
+    if (aiAction.value !== open || !now || now.id !== open.id || state.value !== 'ready') {
+        return;
+    }
+    if (aiPatch(now, data && data.patch) > 0) {
+        record();
+        panelKey.value++;
+        scheduleDraft();
+        notice.value = { type: 'success', text: t.aiActionDone };
+    } else {
+        notice.value = { type: 'info', text: t.aiActionSame };
+    }
+}
 
 provide('builderTree', {
     text: t,
@@ -1831,7 +1924,7 @@ onBeforeUnmount(() => {
         <div class="as-builder-body">
             <aside ref="side" class="as-builder-side" :style="sideStyle">
                 <template v-if="state === 'ready'">
-                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :hint="inlineHint" :layoutType="layoutType" :text="t" @update:params="applyParams" @close="deselect" />
+                    <BuilderPanel v-if="selectedNode && selectedForm && sublayoutOf(selectedNode) === ''" ref="panel" :key="panelKey" :path="selected" :element="selectedNode" :form="selectedForm" :label="labelOf(selected, selectedNode)" :colorMode="colorMode" :hint="inlineHint" :layoutType="layoutType" :actions="aiActions" :text="t" @update:params="applyParams" @action="showAiAction" @close="deselect" />
                     <template v-else>
                         <div v-if="selectedNode && sublayoutOf(selectedNode) !== ''" class="as-builder-sublayout" data-part="sublayout">
                             <button type="button" class="as-builder-back" @click="deselect">&larr; {{ t.structure }}</button>
@@ -1854,6 +1947,7 @@ onBeforeUnmount(() => {
             <LayoutGrid v-if="asking && asking.what === 'grid'" :sublayouts="asking.section && elementSource === 'root' ? sectionSublayouts : []" :sublayoutsTitle="t.elementsSublayouts" :aiLabel="asking.section && canAi ? t.aiSectionButton : ''" :aiBadge="t.aiBeta" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
             <BuilderAi v-if="aiOpen && ai" :ai="ai" :ask="aiAsk" :text="t" :start="aiKept" :single="aiSectionAt !== null" :key="aiSectionAt === null ? 'page' : 'section'" @close="closeAi" @generate="aiGenerate" />
+            <BuilderAiAction v-if="aiAction && ai" :key="aiAction.action.name + aiAction.id" :action="aiAction.action" :ai="ai" :run="aiRunAction" :text="t" :widget="aiAction.widget" @close="aiAction = null" />
             <div v-if="ghost" class="as-builder-ghost" :style="{ left: ghost.x + 'px', top: ghost.y + 'px' }">{{ ghost.title }}</div>
             <main ref="canvas" class="as-builder-canvas">
                 <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview" :style="frameStyle"></iframe>
