@@ -104,7 +104,14 @@ const t = Object.assign({
     aiDone: '{n} sections were added to the page. Undo takes them out again.',
     aiStopped: 'Stopped. {n} sections were added to the page.',
     aiFailed: 'The section "{name}" could not be built: {error}',
-    aiRetry: 'Try again'
+    aiRetry: 'Try again',
+    aiSectionButton: 'Generate with AI',
+    aiSectionTitle: 'Generate a section with AI',
+    aiSectionPrompt: 'Describe the section',
+    aiSectionPromptHint: 'For example: three reasons to choose us, each with an icon, a heading and two sentences.',
+    aiSectionGenerate: 'Generate section',
+    aiSectionNew: 'New section',
+    aiSectionDone: 'The section was added to the page. Undo takes it out again.'
 }, config.text || {});
 
 provide('theme', ref(config.theme === 'dark' ? 'dark' : 'light'));
@@ -1216,6 +1223,10 @@ function askSection(at) {
             if (Array.isArray(choice)) {
                 const added = ops.insertAt(layout.value, '', at, ops.newSection(choice, t.newSection));
                 restructured('', added);
+            } else if (choice && choice.type === 'ai') {
+                // The AI writes the section: its dialog asks what the section is about.
+                aiSectionAt.value = typeof at === 'number' ? at : layout.value.sections.length;
+                showAi();
             } else if (choice && choice.type === 'sublayout') {
                 const section = ops.insertAt(layout.value, '', at, ops.newSection([12], choice.title || t.newSection));
                 const added = ops.insertAt(layout.value, section + '/0/0', undefined, ops.newElement(choice));
@@ -1453,6 +1464,7 @@ const ai = config.ai && typeof config.ai === 'object' ? config.ai : null;
 const aiOpen = ref(false);
 const aiKept = ref(null);          // what the dialog held when it was closed
 const aiRun = ref(null);           // { n, total, name } while sections are built
+const aiSectionAt = ref(null);     // where the one section the dialog asks for goes, or null for a page
 let aiStop = false;
 const canAi = computed(() => !!ai && !!target.value && target.value.type !== 'article_layouts');
 function aiMessage(error) {
@@ -1476,7 +1488,10 @@ function showAi() {
     }
 }
 function closeAi(kept) {
-    aiKept.value = kept || null;
+    if (aiSectionAt.value === null) {
+        aiKept.value = kept || null;
+    }
+    aiSectionAt.value = null;
     aiOpen.value = false;
 }
 // The sections of the page go above the area of the component (the content of the menu item),
@@ -1487,11 +1502,20 @@ function aiPlace() {
     return at === -1 ? sections.length : at;
 }
 async function aiGenerate(plan, from, at, done) {
+    const single = !!plan && plan.single === true;
+    if (single && !Array.isArray(plan.outline)) {
+        // One section, where the + was pressed: there is no outline, the description is the brief.
+        plan = Object.assign({}, plan, { outline: [{ name: t.aiSectionNew, brief: '' }] });
+        at = typeof at === 'number' ? at : (aiSectionAt.value === null ? undefined : aiSectionAt.value);
+    }
     if (state.value !== 'ready' || busy.value || !plan || !Array.isArray(plan.outline) || plan.outline.length === 0) {
         return;
     }
     aiOpen.value = false;
-    aiKept.value = null;
+    aiSectionAt.value = null;
+    if (!single) {
+        aiKept.value = null;
+    }
     settle();
     if (selected.value !== '') {
         deselect();
@@ -1512,7 +1536,7 @@ async function aiGenerate(plan, from, at, done) {
             // A request that fails is sent once more before the editor is asked.
             for (let attempt = 0; attempt < 2 && data === null && !aiStop && state.value === 'ready'; attempt++) {
                 try {
-                    data = await aiAsk('section', { prompt: plan.prompt, language: plan.language, outline, index });
+                    data = await aiAsk('section', single ? { prompt: plan.prompt, language: plan.language } : { prompt: plan.prompt, language: plan.language, outline, index });
                     failure = null;
                 } catch (error) {
                     failure = error;
@@ -1546,7 +1570,7 @@ async function aiGenerate(plan, from, at, done) {
         const resume = () => { notice.value = null; aiGenerate(plan, index, place, added); };
         notice.value = { type: 'danger', text: t.aiFailed.replace('{name}', () => plan.outline[index].name).replace('{error}', () => failure.message), action: resume, actionText: t.aiRetry };
     } else if (added > 0) {
-        notice.value = { type: 'success', text: (aiStop ? t.aiStopped : t.aiDone).replace('{n}', added) };
+        notice.value = { type: 'success', text: single ? t.aiSectionDone : (aiStop ? t.aiStopped : t.aiDone).replace('{n}', added) };
     }
 }
 function stopAi() {
@@ -1827,9 +1851,9 @@ onBeforeUnmount(() => {
                 <p v-else-if="state === 'loading'" class="p-3 m-0">{{ t.loading }}</p>
             </aside>
             <div class="as-builder-resize" role="separator" aria-orientation="vertical" tabindex="0" :title="t.resizeSide" :aria-label="t.resizeSide" :aria-valuemin="SIDE_MIN" :aria-valuenow="sideWidth > 0 ? sideWidth : undefined" @pointerdown="onSideDown" @pointermove="onSideMove" @pointerup="onSideUp" @pointercancel="onSideUp" @lostpointercapture="onSideUp" @dblclick="sideReset" @keydown="onSideKey"></div>
-            <LayoutGrid v-if="asking && asking.what === 'grid'" :sublayouts="asking.section && elementSource === 'root' ? sectionSublayouts : []" :sublayoutsTitle="t.elementsSublayouts" @update:close-element="answer(null)" @update:saveElement="answer" />
+            <LayoutGrid v-if="asking && asking.what === 'grid'" :sublayouts="asking.section && elementSource === 'root' ? sectionSublayouts : []" :sublayoutsTitle="t.elementsSublayouts" :aiLabel="asking.section && canAi ? t.aiSectionButton : ''" :aiBadge="t.aiBeta" @update:close-element="answer(null)" @update:saveElement="answer" />
             <SelectElement v-if="asking && asking.what === 'element'" :form="config.constant.form_template" type="" :system="singleUse" :source="elementSource" @update:close-element="answer(null)" @update:selectElement="answer" />
-            <BuilderAi v-if="aiOpen && ai" :ai="ai" :ask="aiAsk" :text="t" :start="aiKept" @close="closeAi" @generate="aiGenerate" />
+            <BuilderAi v-if="aiOpen && ai" :ai="ai" :ask="aiAsk" :text="t" :start="aiKept" :single="aiSectionAt !== null" :key="aiSectionAt === null ? 'page' : 'section'" @close="closeAi" @generate="aiGenerate" />
             <div v-if="ghost" class="as-builder-ghost" :style="{ left: ghost.x + 'px', top: ghost.y + 'px' }">{{ ghost.title }}</div>
             <main ref="canvas" class="as-builder-canvas">
                 <iframe v-if="frameUrl !== '' && state !== 'ended'" ref="frame" :src="frameUrl" :title="t.preview" :style="frameStyle"></iframe>

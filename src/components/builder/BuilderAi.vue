@@ -10,17 +10,20 @@ import { computed, nextTick, onMounted, ref } from 'vue';
  * ai: { languages: [{ tag, name }], language } from the configuration of the builder
  * ask: (task, fields) => Promise of the answer of task=ai.<task>
  * start: what the dialog starts with after it was closed: { prompt, language, outline }
+ * single: true when one section is asked for (the + between two sections): there is no outline
+ *         then, the description goes to the builder as it is
  */
-const props = defineProps(['ai', 'ask', 'text', 'start']);
+const props = defineProps(['ai', 'ask', 'text', 'start', 'single']);
 const emit = defineEmits(['close', 'generate']);
 const t = props.text;
 
-const start = props.start || {};
+const single = props.single === true;
+const start = (!single && props.start) || {};
 const prompt = ref(typeof start.prompt === 'string' ? start.prompt : '');
 const languages = Array.isArray(props.ai.languages) ? props.ai.languages : [];
 const language = ref(start.language || props.ai.language || (languages[0] ? languages[0].tag : ''));
 const outline = ref(Array.isArray(start.outline) ? start.outline.map(item => ({ name: item.name, brief: item.brief })) : []);
-const step = ref(outline.value.length ? 'outline' : 'prompt');
+const step = ref(!single && outline.value.length ? 'outline' : 'prompt');
 const loading = ref(false);
 const error = ref('');
 const box = ref(null);
@@ -31,7 +34,7 @@ const ideas = [
     { label: t.aiIdeaProduct, text: t.aiIdeaProductText },
     { label: t.aiIdeaPortfolio, text: t.aiIdeaPortfolioText },
     { label: t.aiIdeaContact, text: t.aiIdeaContactText },
-].filter(idea => idea.label && idea.text);
+].filter(idea => !single && idea.label && idea.text);
 
 const canAsk = computed(() => prompt.value.trim() !== '' && !loading.value);
 const sections = computed(() => outline.value.filter(item => item.name.trim() !== ''));
@@ -42,6 +45,10 @@ function useIdea(idea) {
 }
 async function suggest() {
     if (!canAsk.value) {
+        return;
+    }
+    if (single) {
+        emit('generate', { prompt: prompt.value, language: language.value, single: true });
         return;
     }
     loading.value = true;
@@ -92,7 +99,7 @@ function state() {
 }
 function close() {
     asked++;
-    emit('close', state());
+    emit('close', single ? null : state());
 }
 function generate() {
     if (sections.value.length) {
@@ -108,12 +115,12 @@ onMounted(() => {
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 id="as-builder-ai-title" class="modal-title"><i class="fa-solid fa-wand-magic-sparkles me-2" aria-hidden="true"></i>{{ t.aiTitle }} <span class="badge text-bg-warning ms-1">{{ t.aiBeta }}</span></h5>
+                    <h5 id="as-builder-ai-title" class="modal-title"><i class="fa-solid fa-wand-magic-sparkles me-2" aria-hidden="true"></i>{{ single ? t.aiSectionTitle : t.aiTitle }} <span class="badge text-bg-warning ms-1">{{ t.aiBeta }}</span></h5>
                     <button type="button" class="btn-close" :aria-label="t.close" @click="close"></button>
                 </div>
                 <div v-if="step === 'prompt'" class="modal-body p-3" data-step="prompt">
-                    <label class="form-label" for="as-builder-ai-prompt">{{ t.aiPrompt }}</label>
-                    <textarea id="as-builder-ai-prompt" ref="box" v-model="prompt" class="form-control" rows="6" maxlength="4000" :placeholder="t.aiPromptHint" :disabled="loading" @keydown.ctrl.enter.prevent="suggest" @keydown.meta.enter.prevent="suggest"></textarea>
+                    <label class="form-label" for="as-builder-ai-prompt">{{ single ? t.aiSectionPrompt : t.aiPrompt }}</label>
+                    <textarea id="as-builder-ai-prompt" ref="box" v-model="prompt" class="form-control" rows="6" maxlength="4000" :placeholder="single ? t.aiSectionPromptHint : t.aiPromptHint" :disabled="loading" @keydown.ctrl.enter.prevent="suggest" @keydown.meta.enter.prevent="suggest"></textarea>
                     <div v-if="ideas.length" class="as-builder-ai-ideas mt-2">
                         <span class="form-text me-1">{{ t.aiIdeas }}</span>
                         <button v-for="idea in ideas" :key="idea.label" type="button" class="btn btn-sm btn-as btn-as-light" data-action="idea" :disabled="loading" @click="useIdea(idea)">{{ idea.label }}</button>
@@ -149,7 +156,7 @@ onMounted(() => {
                     <span v-if="loading" class="me-auto" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ t.aiOutlining }}</span>
                     <template v-if="step === 'prompt'">
                         <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="cancel" @click="close">{{ t.aiCancel }}</button>
-                        <button type="button" class="btn btn-sm btn-as btn-as-primary" data-action="outline" :disabled="!canAsk" @click="suggest">{{ t.aiOutline }}</button>
+                        <button type="button" class="btn btn-sm btn-as btn-as-primary" data-action="outline" :disabled="!canAsk" @click="suggest">{{ single ? t.aiSectionGenerate : t.aiOutline }}</button>
                     </template>
                     <template v-else>
                         <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="back" @click="back">&larr; {{ t.aiBack }}</button>

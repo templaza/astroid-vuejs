@@ -5,7 +5,9 @@ const t = useT();
 const emit = defineEmits(['update:closeElement', 'update:saveElement']);
 // sublayouts: sub layouts that can take the place of a new section (the Front-end Builder offers
 // them when a section is added); choosing one is answered with that sub layout instead of a grid.
-const props = defineProps(['element', 'sublayouts', 'sublayoutsTitle']);
+// aiLabel: the name of the button that has the AI write the new section (Front-end Builder); it
+// is answered with { type: 'ai' }.
+const props = defineProps(['element', 'sublayouts', 'sublayoutsTitle', 'aiLabel', 'aiBadge']);
 const grids = [
     [12],
     [10, 2],
@@ -46,6 +48,9 @@ function chooseGrid(grid) {
                 </div>
 
                 <div class="modal-body p-3">
+                    <div v-if="props.aiLabel" class="mb-3">
+                        <button type="button" class="btn btn-sm btn-as btn-as-primary" data-choice="ai" @click="emit('update:saveElement', { type: 'ai' })"><i class="fa-solid fa-wand-magic-sparkles me-1" aria-hidden="true"></i>{{ props.aiLabel }}<span v-if="props.aiBadge" class="badge text-bg-warning ms-2">{{ props.aiBadge }}</span></button>
+                    </div>
                     <div class="row row-cols-4 g-4">
                         <div v-for="grid in grids">
                             <div class="row g-1 astroid-grid" @click="chooseGrid(grid)">
