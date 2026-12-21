@@ -5,7 +5,7 @@ import ElementIcon from '../helpers/ElementIcon.vue';
 
 // The settings of one part of the layout. Unlike the modal of the Layout Builder there is no Save
 // button: a change is passed on shortly after it is made, so the preview can follow.
-const emit = defineEmits(['update:params', 'close']);
+const emit = defineEmits(['update:params', 'close', 'action']);
 const props = defineProps({
     path: { type: String, required: true },
     element: { type: Object, required: true },
@@ -14,6 +14,8 @@ const props = defineProps({
     colorMode: { type: Number, default: 0 },
     hint: { type: String, default: '' },
     layoutType: { type: String, default: '' },
+    // What the AI can do with the texts of this part: [{ name, label }], see BuilderAiAction.
+    actions: { type: Array, default: () => [] },
     text: { type: Object, default: () => ({}) }
 });
 const params = ref({});
@@ -199,6 +201,9 @@ const pro_badge = '<span class="badge text-bg-danger ms-2">PRO</span>';
             </div>
         </div>
         <div class="as-builder-panel-body">
+            <div v-if="props.actions.length && activeTab === 0" class="as-builder-panel-actions mb-3">
+                <button v-for="action in props.actions" :key="action.name" type="button" class="btn btn-sm btn-as btn-as-light" data-action="ai-action" :data-name="action.name" @click="emit('action', action)"><i class="fa-solid fa-wand-magic-sparkles me-1" aria-hidden="true"></i>{{ action.label }}<span class="badge text-bg-warning ms-1">{{ props.text.aiBeta }}</span></button>
+            </div>
             <p v-if="props.hint !== '' && activeTab === 0" class="form-text mt-0 mb-3" data-note="inline-hint"><i class="fa-solid fa-i-cursor me-1" aria-hidden="true"></i>{{ props.hint }}</p>
             <div v-for="(fieldset, idx) in form.content" :key="fieldset.name" v-show="idx === activeTab" role="tabpanel">
                 <div v-for="(group, gid) in fieldset.childs" :key="gid" :class="`group-` + gid" v-show="checkShowGroup(group.fields)">

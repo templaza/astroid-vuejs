@@ -7,7 +7,9 @@ import { computed, nextTick, onMounted, ref } from 'vue';
  * reordered, removed and added. "Generate" hands the description and the outline to the builder,
  * which asks for the sections one by one and puts them into the page.
  *
- * ai: { languages: [{ tag, name }], language } from the configuration of the builder
+ * ai: { languages: [{ tag, name }], language, ideas } from the configuration of the builder.
+ *     ideas ([{ label, text, group }]) are descriptions to start from that the plugins of the
+ *     site add to the four of the builder: they are offered in a list, by group
  * ask: (task, fields) => Promise of the answer of task=ai.<task>
  * start: what the dialog starts with after it was closed: { prompt, language, outline }
  * single: true when one section is asked for (the + between two sections): there is no outline
@@ -35,6 +37,27 @@ const ideas = [
     { label: t.aiIdeaPortfolio, text: t.aiIdeaPortfolioText },
     { label: t.aiIdeaContact, text: t.aiIdeaContactText },
 ].filter(idea => !single && idea.label && idea.text);
+
+// The library of the plugins: its groups in the order they come, the ideas without one first.
+const library = (!single && Array.isArray(props.ai.ideas) ? props.ai.ideas : []).filter(idea => idea && idea.label && idea.text);
+const libraryGroups = library.reduce((groups, idea, index) => {
+    const name = typeof idea.group === 'string' ? idea.group : '';
+    let group = groups.find(item => item.name === name);
+    if (!group) {
+        group = { name, ideas: [] };
+        groups.push(group);
+    }
+    group.ideas.push({ index, label: idea.label });
+    return groups;
+}, []).sort((a, b) => (a.name === '' ? 0 : 1) - (b.name === '' ? 0 : 1));
+const picked = ref('');
+function pickIdea() {
+    const idea = library[Number(picked.value)];
+    picked.value = '';
+    if (idea) {
+        useIdea(idea);
+    }
+}
 
 const canAsk = computed(() => prompt.value.trim() !== '' && !loading.value);
 const sections = computed(() => outline.value.filter(item => item.name.trim() !== ''));
@@ -124,6 +147,17 @@ onMounted(() => {
                     <div v-if="ideas.length" class="as-builder-ai-ideas mt-2">
                         <span class="form-text me-1">{{ t.aiIdeas }}</span>
                         <button v-for="idea in ideas" :key="idea.label" type="button" class="btn btn-sm btn-as btn-as-light" data-action="idea" :disabled="loading" @click="useIdea(idea)">{{ idea.label }}</button>
+                    </div>
+                    <div v-if="library.length" class="mt-2">
+                        <select v-model="picked" class="form-select form-select-sm" data-action="idea-library" :aria-label="t.aiIdeaLibrary" :disabled="loading" @change="pickIdea">
+                            <option value="">{{ t.aiIdeaLibrary }}</option>
+                            <template v-for="group in libraryGroups" :key="group.name">
+                                <optgroup v-if="group.name !== ''" :label="group.name">
+                                    <option v-for="idea in group.ideas" :key="idea.index" :value="String(idea.index)">{{ idea.label }}</option>
+                                </optgroup>
+                                <option v-for="idea in (group.name === '' ? group.ideas : [])" :key="idea.index" :value="String(idea.index)">{{ idea.label }}</option>
+                            </template>
+                        </select>
                     </div>
                     <div v-if="languages.length > 1" class="mt-3">
                         <label class="form-label" for="as-builder-ai-language">{{ t.aiLanguage }}</label>
