@@ -244,7 +244,8 @@ function onSideRoom() {
 const sideStyle = computed(() => (sideWidth.value > 0 ? { flexBasis: sideWidth.value + 'px' } : null));
 const frameUrl = ref('');
 const state = ref('loading');      // loading | ready | ended
-const sync = ref('');              // '' | draft | saving | saved
+const sync = ref('');              // '' | draft | saved
+const saving = ref(false);         // a save is running: the Save button shows it
 const dirty = ref(false);
 const busy = ref(false);
 const interact = ref(false);
@@ -1727,7 +1728,7 @@ async function save() {
         return;
     }
     busy.value = true;
-    sync.value = 'saving';
+    saving.value = true;
     try {
         // Let the settings hand over a change that is still waiting.
         settle();
@@ -1738,10 +1739,13 @@ async function save() {
             if (!error.response || error.response.status !== 409) {
                 throw error;
             }
+            // Nothing is being saved while the question is open.
+            saving.value = false;
             if (!await askConfirm(plain(error.response.data.message), { confirmText: t.saveAnyway, danger: true })) {
                 sync.value = '';
                 return;
             }
+            saving.value = true;
             await post('save', { force: 1 });
         }
         // Saving checks the layout in. Check it out again so the editor can carry on.
@@ -1753,6 +1757,7 @@ async function save() {
         sync.value = '';
         fail(error);
     } finally {
+        saving.value = false;
         busy.value = false;
     }
 }
@@ -1838,7 +1843,7 @@ function onBeforeUnload(event) {
 
 const statusText = computed(() => {
     if (state.value === 'loading') return t.loading;
-    if (sync.value === 'saving') return t.saving;
+    if (saving.value) return t.saving;
     if (sync.value === 'draft') return t.updating;
     if (sync.value === 'saved' && !dirty.value) return t.saved;
     return dirty.value ? t.unsaved : '';
@@ -1908,7 +1913,7 @@ onBeforeUnmount(() => {
                     <button type="button" class="btn btn-sm btn-as btn-as-light" data-action="redo" :title="redoHint" :aria-label="redoHint" :disabled="!canRedo || busy || state !== 'ready'" @click="redo"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
                 </div>
                 <button type="button" class="btn btn-sm btn-as" :class="interact ? 'btn-as-primary' : 'btn-as-light'" :aria-pressed="interact ? 'true' : 'false'" :title="t.interactHint" data-action="interact" :disabled="state !== 'ready'" @click="toggleInteract">{{ t.interact }}</button>
-                <button type="button" class="btn btn-sm btn-as btn-as-primary" data-action="save" :disabled="busy || state !== 'ready' || !dirty" @click="save">{{ t.save }}</button>
+                <button type="button" class="btn btn-sm btn-as btn-as-primary" data-action="save" :class="{ 'as-builder-saving': saving }" :aria-busy="saving ? 'true' : null" :aria-disabled="saving ? 'true' : null" :disabled="!saving && (busy || state !== 'ready' || !dirty)" @click="save"><span class="as-builder-save-label">{{ t.save }}</span><span v-if="saving" class="spinner-border spinner-border-sm" aria-hidden="true"></span></button>
             </div>
         </header>
         <div v-if="notice" class="as-builder-notice alert m-0 rounded-0" :class="`alert-` + notice.type" role="alert">

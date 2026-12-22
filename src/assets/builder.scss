@@ -57,6 +57,20 @@
         --bs-btn-disabled-border-color: var(--bs-border-color);
         --bs-btn-disabled-opacity: 1;
     }
+    // While a save runs the button keeps its colour and size, with a spinner in place of the label.
+    .as-builder-saving {
+        position: relative;
+        pointer-events: none;
+
+        .as-builder-save-label {
+            opacity: 0;
+        }
+        .spinner-border {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+        }
+    }
     .btn-as-light {
         --bs-btn-disabled-color: var(--bs-gray-600);
         --bs-btn-disabled-border-color: var(--bs-border-color);
