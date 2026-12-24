@@ -558,7 +558,7 @@ async function saveSublayout() {
             <label class="btn btn-sm btn-as btn-outline-secondary" data-bs-toggle="tooltip" :data-bs-title="option.title" :for="props.field.input.id+`responsive-device-`+option.code"><i class="fa-xl" :class="option.icon"></i></label>
         </span>
         <span>
-            <button class="layout-config btn btn-sm btn-as btn-outline-secondary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_selectDevices`"><i class="fas fa-cog"></i></button>
+            <button type="button" class="layout-config btn btn-sm btn-as btn-outline-secondary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`_selectDevices`"><i class="fas fa-cog"></i></button>
         </span>
     </div>
     <div class="as-layout-history" role="group" :aria-label="t('ASTROID_MANAGER_UNDO_AND_REDO', 'Undo and redo')">
@@ -592,7 +592,7 @@ async function saveSublayout() {
         </div>
     </div>
     <div v-if="(typeof layout.sections === 'undefined' || layout.sections.length === 0)" class="text-center">
-        <button class="btn btn-lg btn-as btn-as-primary mt-4" :class="{'btn-primary' : props.source === 'joomla_module'}" @click.prevent="_showGrid = true"><i class="fa-solid fa-plus me-2"></i>{{ t('ASTROID_MANAGER_ADD_SECTION', 'Add Section') }}</button>
+        <button type="button" class="btn btn-lg btn-as btn-as-primary mt-4" :class="{'btn-primary' : props.source === 'joomla_module'}" @click.prevent="_showGrid = true"><i class="fa-solid fa-plus me-2"></i>{{ t('ASTROID_MANAGER_ADD_SECTION', 'Add Section') }}</button>
         <Transition name="fade">
             <LayoutGrid v-if="_showGrid" @update:close-element="_showGrid = false" @update:saveElement="addGrid" />
         </Transition>

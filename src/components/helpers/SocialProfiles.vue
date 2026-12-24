@@ -163,7 +163,7 @@ function showColorPicker(id) {
                 </template>
             </draggable>
             <div class="text-center mt-4">
-                <button @click.prevent="addSocial(customSocial)" class="btn btn-as btn-primary btn-as-primary">{{ props.field.input.lang.add_custom_social_label }}</button>
+                <button type="button" @click.prevent="addSocial(customSocial)" class="btn btn-as btn-primary btn-as-primary">{{ props.field.input.lang.add_custom_social_label }}</button>
             </div>
         </div>
         <div class="col-lg-4 col-xl-3">
