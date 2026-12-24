@@ -120,7 +120,7 @@ async function deleteItem(index) {
     <div v-if="!edit">
         <div class="add-item d-flex justify-content-between align-items-center mb-3 p-3 rounded">
             <h6 class="mb-0">{{ t('ASTROID_MANAGER_ITEMS', 'Items') }}</h6>
-            <button class="btn btn-as btn-sm btn-primary btn-as-primary" @click.prevent="editItem(-1)">{{ t('ASTROID_MANAGER_ADD_ITEM', 'Add Item') }}</button>
+            <button type="button" class="btn btn-as btn-sm btn-primary btn-as-primary" @click.prevent="editItem(-1)">{{ t('ASTROID_MANAGER_ADD_ITEM', 'Add Item') }}</button>
         </div>
         <draggable 
             v-model="items" 
@@ -148,7 +148,7 @@ async function deleteItem(index) {
     </div>
     <div v-else class="position-relative">
         <div class="position-absolute top-0 end-0">
-            <button class="as-subform-apply btn btn-sm btn-link" @click.prevent="saveItem"><i class="fa-solid fa-arrow-right me-1"></i>{{ t('ASTROID_MANAGER_APPLY_CHANGES', 'Apply Changes') }}</button>
+            <button type="button" class="as-subform-apply btn btn-sm btn-link" @click.prevent="saveItem"><i class="fa-solid fa-arrow-right me-1"></i>{{ t('ASTROID_MANAGER_APPLY_CHANGES', 'Apply Changes') }}</button>
         </div>
         <ul class="nav nav-tabs" :id="`modal-tab-`+element_id" role="tablist">
             <li v-for="(fieldset, idx) in props.field.input.form.content" :key="fieldset.name" class="nav-item" role="presentation">
@@ -179,7 +179,7 @@ async function deleteItem(index) {
             </div>
             <div class="border-top px-4 py-3 d-flex justify-content-between align-items-center">
                 <div class="opacity-50">{{ t('ASTROID_MANAGER_DO_YOU_WANT_TO_SAVE_THESE_CHANGES', 'Do you want to save these changes?') }}</div>
-                <button class="as-subform-apply btn btn-as btn-sm btn-primary btn-as-primary" @click.prevent="saveItem">{{ t('ASTROID_MANAGER_APPLY_CHANGES', 'Apply Changes') }}</button>
+                <button type="button" class="as-subform-apply btn btn-as btn-sm btn-primary btn-as-primary" @click.prevent="saveItem">{{ t('ASTROID_MANAGER_APPLY_CHANGES', 'Apply Changes') }}</button>
             </div>
         </div>
     </div>

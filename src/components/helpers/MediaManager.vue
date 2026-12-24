@@ -347,11 +347,11 @@ async function remove(item) {
         <input type="text" class="form-control" :value="modelValue" @input="emit('update:modelValue', $event.target.value)" :aria-label="t('ASTROID_MANAGER_URL', 'URL')" :aria-describedby="props.field.input.id+`url`">
     </div>
     <div v-if="_imagePreview === ''" class="astroid-media-selector">
-      <button class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`modal`">{{ language['TPL_ASTROID_SELECT_' + _media.toUpperCase()]  }}</button>
+      <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`modal`">{{ language['TPL_ASTROID_SELECT_' + _media.toUpperCase()]  }}</button>
     </div>
     <div v-else="_imagePreview !== ''" class="astroid-media-selector btn-group" role="group">
-        <button class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`modal`">{{ language['TPL_ASTROID_CHANGE_' + _media.toUpperCase()] }}</button>
-        <button class="btn btn-sm btn-as btn-as-light" @click.prevent="clearMedia">{{ language.ASTROID_CLEAR }}</button>
+        <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="" data-bs-toggle="modal" :data-bs-target="`#`+props.field.input.id+`modal`">{{ language['TPL_ASTROID_CHANGE_' + _media.toUpperCase()] }}</button>
+        <button type="button" class="btn btn-sm btn-as btn-as-light" @click.prevent="clearMedia">{{ language.ASTROID_CLEAR }}</button>
     </div>
     <div class="modal fade" :id="props.field.input.id+`modal`" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -396,7 +396,7 @@ async function remove(item) {
                 <div class="modal-footer">
                     <button v-if="!_uploadForm" type="button" class="btn btn-sm btn-as btn-as-light" data-bs-dismiss="modal">{{ t('ASTROID_MANAGER_CLOSE', 'Close') }}</button>
                     <button v-else type="button" class="btn btn-sm btn-as btn-as-light" @click="uploadReset">{{ t('ASTROID_MANAGER_CANCEL', 'Cancel') }}</button>
-                    <button v-if="!_uploadForm" class="btn btn-sm btn-as btn-as-light" @click.prevent="initFormEdit('createfolder')" :data-bs-target="`#`+props.field.input.id+`edit_item_dialog`" data-bs-toggle="modal">{{ t('ASTROID_MANAGER_CREATE_NEW_FOLDER', 'Create New Folder') }}</button>
+                    <button type="button" v-if="!_uploadForm" class="btn btn-sm btn-as btn-as-light" @click.prevent="initFormEdit('createfolder')" :data-bs-target="`#`+props.field.input.id+`edit_item_dialog`" data-bs-toggle="modal">{{ t('ASTROID_MANAGER_CREATE_NEW_FOLDER', 'Create New Folder') }}</button>
                     <button type="button" class="btn btn-sm btn-as btn-primary btn-as-primary" @click="uploadFile">{{ _uploadBtnText }}</button>
                 </div>
             </div>
@@ -414,9 +414,9 @@ async function remove(item) {
                     <input type="text" ref="newFolderInput" class="form-control" v-model="newFolderName" :id="props.field.input.id + `folder_name`" :placeholder="t('ASTROID_MANAGER_ENTER_ITEM_NAME', 'Enter Item name')" @keydown.enter.prevent="submitEditItem">
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-sm btn-as btn-as-light" :id="props.field.input.id+`close_edit_item_dialog`" :data-bs-target="`#`+props.field.input.id+`modal`" @click.prevent="" data-bs-toggle="modal">{{ t('ASTROID_MANAGER_CANCEL', 'Cancel') }}</button>
-                    <button v-if="editItem === `createfolder`" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="createFolder">{{ t('ASTROID_MANAGER_CREATE', 'Create') }}</button>
-                    <button v-else class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="rename">{{ t('ASTROID_MANAGER_RENAME', 'Rename') }}</button>
+                    <button type="button" class="btn btn-sm btn-as btn-as-light" :id="props.field.input.id+`close_edit_item_dialog`" :data-bs-target="`#`+props.field.input.id+`modal`" @click.prevent="" data-bs-toggle="modal">{{ t('ASTROID_MANAGER_CANCEL', 'Cancel') }}</button>
+                    <button type="button" v-if="editItem === `createfolder`" class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="createFolder">{{ t('ASTROID_MANAGER_CREATE', 'Create') }}</button>
+                    <button type="button" v-else class="btn btn-sm btn-as btn-primary btn-as-primary" @click.prevent="rename">{{ t('ASTROID_MANAGER_RENAME', 'Rename') }}</button>
                 </div>
             </div>
         </div>

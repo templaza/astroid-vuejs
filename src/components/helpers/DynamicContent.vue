@@ -265,7 +265,7 @@ watch(selectedCategory, (newText) => {
                     </div>
                 </template>
             </draggable>
-            <button class="btn btn-as-primary btn-as mt-4" @click.prevent="addCondition" :disabled="!constant.is_pro">{{ language.ASTROID_ADD_CONDITION_LABEL }}</button>
+            <button type="button" class="btn btn-as-primary btn-as mt-4" @click.prevent="addCondition" :disabled="!constant.is_pro">{{ language.ASTROID_ADD_CONDITION_LABEL }}</button>
         </div>
     </div>
 </template>
