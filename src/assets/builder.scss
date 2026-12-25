@@ -337,6 +337,21 @@
         // Room to drop a part into a list that has none.
         min-height: 0.375rem;
     }
+    // The list of a column reaches up behind the "Column" line, and that line lets the pointer
+    // through while an element is dragged: a drop on the line is a drop at the top of the column.
+    .as-builder-tree-level-3 {
+        --as-tree-line: 1.75rem;
+        margin-top: calc(-1 * var(--as-tree-line));
+        padding-top: var(--as-tree-line);
+    }
+    .as-builder-tree-level-2 > li > .as-builder-tree-row {
+        position: relative;
+        z-index: 1;
+        min-height: 1.75rem;
+    }
+    .as-builder-tree.is-dragging-element .as-builder-tree-level-2 > li > .as-builder-tree-row {
+        pointer-events: none;
+    }
     .as-builder-tree-level-3:empty::after {
         content: attr(data-empty);
         display: block;

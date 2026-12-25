@@ -335,6 +335,12 @@ svg:not(:root).svg-inline--fa, svg:not(:host).svg-inline--fa {
         color: var(--bs-danger);
     }
 }
+.as-toast-warning {
+    border-left-color: var(--bs-warning, #ffc107);
+    .as-toast-icon {
+        color: var(--bs-warning, #ffc107);
+    }
+}
 .as-toast-info {
     border-left-color: var(--bs-info);
 }

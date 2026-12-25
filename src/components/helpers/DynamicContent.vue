@@ -94,8 +94,20 @@ function changeSource() {
     props.modelValue['dynamic_content'] = {};
     props.modelValue['order'] = '';
 }
+// The alt text of a media field can be shown, but not compared.
+const conditionFields = computed(() => dynamicFields.value.filter(field => field.type === 'heading' || !(field.value.startsWith('field.') && field.value.endsWith('.alt'))));
 function selectDynamicField(element, field) {
     element.field = field;
+}
+// The options of a list, radio or checkbox field: the condition compares the saved value, the page shows the label.
+function fieldOptions(element) {
+    const source = constant.dynamic_source_fields[element.field.category.value];
+    const options = source && source.options ? source.options[element.field.value] : null;
+    if (!Array.isArray(options) || !['=', '!='].includes(element.condition)) {
+        return null;
+    }
+    // Keep a value that is not one of the options, so it is not lost without notice.
+    return element.value === '' || options.some(option => option.value === element.value) ? options : [...options, { value: element.value, label: element.value }];
 }
 const conditions = [
     {value: '!', label: 'Is empty'},
@@ -241,7 +253,7 @@ watch(selectedCategory, (newText) => {
                                     <div class="dynamic-select">
                                         <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-database me-2"></i>{{ element.field.category.name + ' - ' + element.field.label }}</button>
                                         <ul class="dropdown-menu">
-                                            <li v-for="(field, key) in dynamicFields" :key="key">
+                                            <li v-for="(field, key) in conditionFields" :key="key">
                                                 <hr v-if="field.type === `heading` && key !== 0" class="dropdown-divider">
                                                 <h6 v-if="field.type === `heading`" class="dropdown-header">{{ field.label }}</h6>
                                                 <a v-else class="dropdown-item" href="#" @click.prevent="selectDynamicField(element, field)">{{ field.label }}</a>
@@ -258,7 +270,11 @@ watch(selectedCategory, (newText) => {
                                 </div>
                                 <div class="col-6">
                                     <label :for="element_id+`_value_`+index" class="form-label">{{ language.ASTROID_VALUE_LABEL }}</label>
-                                    <input :id="element_id+`_value_`+index" v-model="element.value" class="form-control" :disabled="['!', '!!'].includes(element.condition)">
+                                    <select v-if="fieldOptions(element)" :id="element_id+`_value_`+index" v-model="element.value" class="form-select">
+                                        <option value=""></option>
+                                        <option v-for="option in fieldOptions(element)" :value="option.value" :key="option.value">{{ option.label === option.value ? option.label : option.label + ' (' + option.value + ')' }}</option>
+                                    </select>
+                                    <input v-else :id="element_id+`_value_`+index" v-model="element.value" class="form-control" :disabled="['!', '!!'].includes(element.condition)">
                                 </div>
                             </div>
                         </div>

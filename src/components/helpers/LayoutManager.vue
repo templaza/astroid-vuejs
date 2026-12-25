@@ -4,7 +4,7 @@ import { askConfirm, showAlert } from "../../services/dialog.js";
 import {ref, reactive, computed, inject, onUpdated, watch, onBeforeMount, onMounted, onBeforeUnmount} from "vue";
 import Layout from "./Layout.vue";
 import { useT } from "../../services/language.js";
-import { notify, notifyError } from "../../services/notify.js";
+import { notify, notifyError, notifyWarning } from "../../services/notify.js";
 import { setupLayoutLock, checkoutLayout, checkinLayout } from "../../services/layoutLock.js";
 const t = useT();
 const emit = defineEmits(['update:modelValue', 'update:Preset', 'update:layoutSaved', 'update:subLayouts', 'update:hasUnsaved']);
@@ -383,6 +383,7 @@ function handleSaveResponse(responseData, action) {
         toast_msg.color = 'red';
     }
     toastBootstrap.show();
+    notifyWarning(responseData.data);
 }
 
 // The server rejects a layout without sections, so say it before asking for a title

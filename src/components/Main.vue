@@ -4,7 +4,7 @@ import { askConfirm } from "../services/dialog.js";
 import axios from "axios";
 import Fields from './helpers/Fields.vue'
 import { useT } from "../services/language.js";
-import { notify, notifyError } from "../services/notify.js";
+import { notify, notifyError, notifyWarning } from "../services/notify.js";
 const t = useT();
 const emit = defineEmits(['update:statusSave', 'update:saveFinish', 'update:switchPage', 'update:dirty']);
 const props = defineProps({
@@ -152,6 +152,7 @@ function handleSaveResponse(responseData) {
     }
     emit('update:saveFinish', true);
     toastBootstrap.show();
+    notifyWarning(responseData.data);
 }
 function handleSaveError(err) {
     console.error(err);

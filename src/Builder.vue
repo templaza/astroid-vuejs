@@ -1733,8 +1733,9 @@ async function save() {
         // Let the settings hand over a change that is still waiting.
         settle();
         await flush();
+        let answer = null;
         try {
-            await post('save');
+            answer = await post('save');
         } catch (error) {
             if (!error.response || error.response.status !== 409) {
                 throw error;
@@ -1746,13 +1747,13 @@ async function save() {
                 return;
             }
             saving.value = true;
-            await post('save', { force: 1 });
+            answer = await post('save', { force: 1 });
         }
         // Saving checks the layout in. Check it out again so the editor can carry on.
         await open(false);
         dirty.value = false;
         sync.value = 'saved';
-        notice.value = null;
+        notice.value = answer && answer.warning ? { type: 'warning', text: answer.warning } : null;
     } catch (error) {
         sync.value = '';
         fail(error);
