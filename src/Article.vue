@@ -1,5 +1,5 @@
 <script setup>
-import { notifyError } from "./services/notify.js";
+import { notifyError, notifyWarning } from "./services/notify.js";
 import { translate } from "./services/language.js";
 import { onBeforeMount, ref, provide } from 'vue';
 import { askConfirm, setDialogLabels } from "./services/dialog.js";
@@ -56,6 +56,7 @@ function saveElement(params) {
             "Content-Type": "multipart/form-data",
         },
     }).then((response) => {
+        notifyWarning(response.data.data);
         if (response.data.status === 'success') {
             Object.keys(sections.value).forEach((section) => {
                 sections.value[section].widgets.forEach((widget) => {
@@ -92,6 +93,7 @@ function elementState(widget) {
             "Content-Type": "multipart/form-data",
         },
     }).then((response) => {
+        notifyWarning(response.data.data);
         if (response.data.status === 'success') {
             widget.source = 'article_data';
         }

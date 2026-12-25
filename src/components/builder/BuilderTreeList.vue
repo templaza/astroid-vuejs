@@ -29,7 +29,12 @@ function keyOf(item) {
 function pathOf(index) {
     return props.path === '' ? String(index) : props.path + '/' + index;
 }
+// See .is-dragging-element in builder.scss.
+function onStart(event) {
+    event.from.closest('.as-builder-tree').classList.toggle('is-dragging-element', props.depth === 3);
+}
 function onEnd(event) {
+    event.from.closest('.as-builder-tree').classList.remove('is-dragging-element');
     if (event.from === event.to && event.oldIndex === event.newIndex) {
         return;
     }
@@ -50,6 +55,7 @@ function onEnd(event) {
         :animation="120"
         :data-parent="props.path"
         :data-empty="props.depth === 3 ? tree.text.emptyColumn : null"
+        @start="onStart"
         @end="onEnd"
     >
         <template #item="{ element, index }">

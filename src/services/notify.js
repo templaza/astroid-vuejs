@@ -2,7 +2,7 @@
  * One place for the small messages shown in the bottom right corner.
  *
  * notify({ header, body, icon, color, type, html, duration })
- *   type: 'success' | 'error' | 'info'. When it is left out, a red colour means an error.
+ *   type: 'success' | 'error' | 'info' | 'warning'. When it is left out, a red colour means an error.
  *   html: true renders body as HTML (only for text that comes from the CMS itself).
  *   duration: milliseconds before the message hides itself; 0 keeps it until it is closed.
  * notifyError(error, header) reports a failed request to the user.
@@ -53,7 +53,7 @@ export function notify(options = {}) {
     toast.setAttribute('aria-atomic', 'true');
 
     const icon = document.createElement('i');
-    icon.className = 'as-toast-icon ' + (options.icon || (type === 'error' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check'));
+    icon.className = 'as-toast-icon ' + (options.icon || (type === 'error' || type === 'warning' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check'));
     icon.setAttribute('aria-hidden', 'true');
     if (options.color && type !== 'error') {
         icon.style.color = options.color;
@@ -96,7 +96,7 @@ export function notify(options = {}) {
         setTimeout(() => toast.remove(), 200);
     };
     // Errors stay longer so they can be read
-    const duration = typeof options.duration === 'number' ? options.duration : (type === 'error' ? 10000 : 5000);
+    const duration = typeof options.duration === 'number' ? options.duration : (type === 'error' ? 10000 : (type === 'warning' ? 0 : 5000));
     const start = () => {
         clearTimeout(timer);
         if (duration > 0) {
@@ -117,6 +117,13 @@ export function notify(options = {}) {
     requestAnimationFrame(() => toast.classList.add('show'));
     start();
     return hide;
+}
+
+/** Tell the user what the server had to say about something it saved, for example about Custom CSS. */
+export function notifyWarning(data) {
+    if (data && typeof data === 'object' && typeof data.warning === 'string' && data.warning !== '') {
+        notify({ type: 'warning', body: data.warning });
+    }
 }
 
 /** Tell the user a request failed instead of only writing to the console. */
