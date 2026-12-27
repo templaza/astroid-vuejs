@@ -1,5 +1,6 @@
 <script setup>
 import ResponsiveToggle from "./ResponsiveToggle.vue";
+import RangeSlider from "./RangeSlider.vue";
 import {onBeforeMount, onMounted, onUpdated, ref, watch, computed, inject} from 'vue';
 import { useT } from "../../services/language.js";
 const t = useT();
@@ -124,6 +125,8 @@ onUpdated(()=>{
     updatePlaceholder();
 })
 const fieldChanged = ref(false);
+// The value of the next larger device that has one
+const inherited = computed(() => devices.slice(devices.indexOf(active.value) + 1).map(device => data.value[device]).find(value => value));
 function updatePlaceholder() {
     let lastDevice = '';
     for (let i = devices.length - 1; i >= 0; i--) {
@@ -163,7 +166,7 @@ watch(data_text, (newText) => {
         <div v-if="props.field.input.responsive" class="col-auto d-flex align-items-center"><i class="fa-solid fa-ellipsis-vertical fa-sm opacity-50"></i></div>
         <div v-if="props.field.input.responsive" class="col-auto"><ResponsiveToggle v-model="active" :fieldChanged="fieldChanged" @update:statusField="status => (fieldChanged = status)" /></div>
     </div>
-    <input type="range" class="form-range" v-model="data[active]" :min="props.field.input.min" :max="props.field.input.max" :step="props.field.input.step" :id="props.field.input.id+'_'+active" :aria-label="sliderLabel">
+    <RangeSlider v-model="data[active]" :inherited="inherited" :min="props.field.input.min" :max="props.field.input.max" :step="props.field.input.step" :id="props.field.input.id+'_'+active" :aria-label="sliderLabel" />
     <input
         :name="props.field.input.name"
         :value="modelValue"
