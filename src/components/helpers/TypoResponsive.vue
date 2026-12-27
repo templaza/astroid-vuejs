@@ -1,6 +1,7 @@
 <script setup>
 import {onMounted, onUpdated, onBeforeMount, reactive, ref, inject} from 'vue';
 import ResponsiveToggle from "./ResponsiveToggle.vue";
+import RangeSlider from "./RangeSlider.vue";
 const emit = defineEmits(['update:changeDevice', 'update:statusField']);
 const props = defineProps(['modelValue', 'field', 'fieldname', 'currentDevice', 'fieldChanged']);
 const constant = inject('constant', {});
@@ -190,6 +191,6 @@ function updatePlaceholder() {
                 <option v-for="(unit, key) in unitOptions" :key="unit" :value="unit">{{ unit }}</option>
             </select>
         </div>
-        <input type="range" class="form-range" min="0" :step="rangeConfig[device]['step']" :max="rangeConfig[device]['max']" v-model="props.modelValue[props.fieldname][device]" :id="props.field.input.id+`_`+props.fieldname+`_range_`+device" :aria-label="props.field.input.lang[props.fieldname]">
+        <RangeSlider min="0" :step="rangeConfig[device]['step']" :max="rangeConfig[device]['max']" v-model="props.modelValue[props.fieldname][device]" :inherited="placeholder[device]" :id="props.field.input.id+`_`+props.fieldname+`_range_`+device" :aria-label="props.field.input.lang[props.fieldname]" />
     </div>
 </template>
