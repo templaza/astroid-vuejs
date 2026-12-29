@@ -12,6 +12,27 @@
         }
     }
     .astroid-btn-group {
+        // A long group (Comments: None, Facebook, Disqus, …) stays on one row where there is room.
+        // Where there is none, the next row is a row of joined buttons too.
+        &:not(.full) {
+            display: inline-flex;
+            flex-wrap: wrap;
+            row-gap: .25rem;
+            max-width: 100%;
+            vertical-align: top;
+            > span {
+                display: flex;
+                &:not(:first-child) {
+                    margin-left: calc(var(--bs-border-width) * -1);
+                    > .btn {
+                        border-left: var(--bs-btn-border-width) solid var(--bs-btn-border-color);
+                    }
+                }
+            }
+            &.compact .btn {
+                --bs-btn-padding-x: .5rem;
+            }
+        }
         &.full {
             display: flex;
             > span {

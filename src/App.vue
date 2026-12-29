@@ -19,6 +19,21 @@ const promotionService = getPromotion(astroid_config.astroid_lib);
 const promotion = ref(null);
 
 provide('theme', theme);
+// Template Options in the full width of the window, kept per browser.
+const WIDE_KEY = 'astroid.manager.wide';
+const wide = ref(false);
+function setWide(value) {
+    wide.value = value;
+    try {
+        if (value) {
+            window.localStorage.setItem(WIDE_KEY, '1');
+        } else {
+            window.localStorage.removeItem(WIDE_KEY);
+        }
+    } catch (error) {
+        // Storage can be turned off: the choice then lasts until the page is left.
+    }
+}
 provide('constant', astroid_config.astroid_lib);
 provide('language', astroid_config.astroid_lang);
 setDialogLabels({
@@ -50,6 +65,11 @@ if (astroid_config.astroid_lib.cms_name === 'joomla') {
 window.Toast = bootstrap.Toast;
 window.Modal = bootstrap.Modal;
 onBeforeMount(()=>{
+  try {
+    wide.value = window.localStorage.getItem(WIDE_KEY) === '1';
+  } catch (error) {
+    wide.value = false;
+  }
   const colorMode = getCookie('astroid_colormode');
   if (colorMode) {
     theme.value = colorMode;
@@ -261,8 +281,8 @@ function saveStyle() {
 }
 </script>
 <template>
-  <Heading :config="astroid_config" :saveStatus="saveFinished" :promotion="promotion" :dirty="isDirty" @update:ColorMode="updateColorMode" @update:saveStyle="saveStyle" @update:saveFinished="status => (saveFinished = status)" />
-    <div class="container-xxl as-gutter mt-3 my-md-4 as-layout" :class="{'px-xxl-0': astroid_config.astroid_lib.cms_name === 'moodle'}">
+  <Heading :config="astroid_config" :saveStatus="saveFinished" :promotion="promotion" :dirty="isDirty" :wide="wide" @update:wide="setWide" @update:ColorMode="updateColorMode" @update:saveStyle="saveStyle" @update:saveFinished="status => (saveFinished = status)" />
+    <div class="as-gutter mt-3 my-md-4 as-layout" :class="[wide ? 'container-fluid' : 'container-xxl', {'px-xxl-0': astroid_config.astroid_lib.cms_name === 'moodle'}]">
         <Sidebar :config="astroid_config" :active-page="activePage" :active-group="activeGroup" @sidebar-active="pageActive" />
         <Main :config="astroid_config"
               :page-index="pageIndex"

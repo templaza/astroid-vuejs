@@ -124,7 +124,8 @@ function selectDynamicField(field) {
     if (typeof props.scope['dynamic_content_settings']['dynamic_content'] === 'undefined') {
         props.scope['dynamic_content_settings']['dynamic_content'] = {};
     }
-    props.scope['dynamic_content_settings']['dynamic_content'][props.field.name] = field;
+    // A date field needs a date it can read, not the text for a visitor ("Published: 29 December 2026").
+    props.scope['dynamic_content_settings']['dynamic_content'][props.field.name] = props.field.input.type === 'astroidcalendar' ? {...field, as: 'date'} : field;
 }
 function removeDynamicField() {
     delete props.scope['dynamic_content_settings']['dynamic_content'][props.field.name];
@@ -176,7 +177,7 @@ function removeDynamicField() {
                 <label class="btn btn-outline-light btn-outline-image" :for="props.field.input.id+idx"><img :src="constant.site_url+option.text" width="150" /></label>
             </div>
         </div>
-        <div v-else class="astroid-btn-group" :class="{'full' : props.field.input.width === 'full'}" role="group" :aria-label="props.field.label">
+        <div v-else class="astroid-btn-group" :class="{'full' : props.field.input.width === 'full', 'compact' : props.field.input.options.length > 4}" role="group" :aria-label="props.field.label">
             <span v-for="(option, idx) in props.field.input.options" :key="idx">
                 <input type="radio" class="btn-check" v-model="props.scope[props.field.name]" :name="props.field.input.name" :id="props.field.input.id+idx" :value="option.value" autocomplete="off">
                 <label class="btn btn-sm btn-as btn-outline-primary btn-as-outline-primary" :for="props.field.input.id+idx" v-html="option.text"></label>

@@ -53,6 +53,31 @@ function checkShow(field) {
     return true;
 }
 
+function itemParam(element, name) {
+    const param = Array.isArray(element.params) ? element.params.find((param) => param.name === name) : null;
+    return param ? param.value : undefined;
+}
+
+// The name of an item in the list: its title, or "Item #1" when it has none.
+function itemTitle(element, index) {
+    const value = itemParam(element, itemLabel.value);
+    return typeof value === 'string' && value !== '' ? value : count_label.value + ' #' + (index + 1);
+}
+
+// An item whose title comes from Dynamic Content is named after that field ("Articles - Title"),
+// because one such item stands for all the items the source gives.
+function itemSource(element) {
+    const settings = itemParam(element, 'dynamic_content_settings');
+    if (!settings || typeof settings !== 'object' || !settings.source || settings.source === 'none' || !settings.dynamic_content) {
+        return '';
+    }
+    const field = settings.dynamic_content[itemLabel.value];
+    if (!field || typeof field !== 'object' || typeof field.label !== 'string' || field.label === '') {
+        return '';
+    }
+    return (field.category && field.category.name ? field.category.name + ' - ' : '') + field.label;
+}
+
 function editItem(index) {
     params.value = {};
     props.field.input.form.info.params.forEach(param => {
@@ -134,7 +159,7 @@ async function deleteItem(index) {
                 <div>
                     <div class="card card-body">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div><i class="item-move fa-solid fa-up-down me-3"></i>{{ element.params.find((param) => param.name === itemLabel) ? (element.params.find((param) => param.name === itemLabel) && element.params.find((param) => param.name === itemLabel).value !== '' ? element.params.find((param) => param.name === itemLabel).value : count_label + ' #' + (index+1)) : count_label + ' #' + (index+1) }}</div>
+                            <div><i class="item-move fa-solid fa-up-down me-3"></i><template v-if="itemSource(element) !== ''"><i class="fa-solid fa-database me-2" aria-hidden="true"></i>{{ itemSource(element) }}</template><template v-else>{{ itemTitle(element, index) }}</template></div>
                             <div class="toolbar">
                                 <a href="#" :title="t('ASTROID_MANAGER_EDIT', 'Edit')" class="me-2" @click.prevent="editItem(index)"><i class="fa-solid fa-gear"></i></a>
                                 <a href="#" :title="t('ASTROID_MANAGER_DUPLICATE', 'Duplicate')" class="me-2" @click.prevent="duplicateItem(element,index)"><i class="fa-solid fa-copy"></i></a>
