@@ -5,11 +5,12 @@ import { useT } from "../services/language.js";
 import { notify, notifyError } from "../services/notify.js";
 const t = useT();
 
-const emit = defineEmits(['update:ColorMode','update:saveStyle','update:saveFinished']);
+const emit = defineEmits(['update:ColorMode','update:saveStyle','update:saveFinished','update:wide']);
 const props = defineProps({
   config: { type: Object, default: null },
     saveStatus: { type: Boolean, default: false },
     dirty: { type: Boolean, default: false },
+    wide: { type: Boolean, default: false },
     promotion: { type: Object, default: null }
 });
 
@@ -127,7 +128,7 @@ async function clearCache() {
 </script>
 <template>
   <header class="navbar navbar-expand-lg as-navbar sticky-top" :class="{'shadow-none' : constant.cms_name === 'moodle'}">
-    <nav class="container-xxl as-gutter flex-nowrap" :class="{'px-xxl-0': constant.cms_name === 'moodle'}" :aria-label="t('ASTROID_MANAGER_MAIN_NAVIGATION', 'Main navigation')">
+    <nav class="as-gutter flex-nowrap" :class="[props.wide ? 'container-fluid' : 'container-xxl', {'px-xxl-0': constant.cms_name === 'moodle'}]" :aria-label="t('ASTROID_MANAGER_MAIN_NAVIGATION', 'Main navigation')">
       <button class="navbar-toggler as-navbar-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#asSidebar" aria-controls="asSidebar" :aria-label="t('ASTROID_MANAGER_BROWSE_SETTINGS', 'Browse settings')">
         <i class="fas fa-bars" aria-hidden="true"></i>
       </button>
@@ -196,6 +197,11 @@ async function clearCache() {
                 <i :class="item.icon" aria-hidden="true"></i>
                 <small :class="item.title_class">{{ item.title }}</small>
               </a>
+            </li>
+            <li class="nav-item d-none d-xxl-block">
+              <button type="button" class="nav-link as-wide-toggle" :aria-pressed="props.wide ? 'true' : 'false'" :title="props.wide ? t('ASTROID_MANAGER_STANDARD_WIDTH', 'Use the standard width') : t('ASTROID_MANAGER_FULL_WIDTH', 'Use the full width of the window')" :aria-label="t('ASTROID_MANAGER_FULL_WIDTH', 'Use the full width of the window')" @click.prevent="emit('update:wide', !props.wide)">
+                <i class="fas" :class="props.wide ? 'fa-compress' : 'fa-expand'" aria-hidden="true"></i>
+              </button>
             </li>
             <li class="nav-item col-6 col-lg-auto">
               <a class="nav-link as-go-pro" :href="constant.is_pro ? constant.donate.link : constant.go_pro_link" :title="constant.is_pro ? 'Donate' : 'Go Pro'" target="_blank" rel="noopener">
