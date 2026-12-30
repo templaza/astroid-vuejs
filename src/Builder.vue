@@ -308,6 +308,18 @@ let draftTimer = null;
 let sending = false;
 let again = false;
 let leaving = false;
+// An id of this opened builder. The server notes which page holds the lock of the layout, so that
+// the close this page sends while it is left cannot give back the lock of the page that follows
+// it: after a reload that request can arrive later than the open of the new page.
+const session = (() => {
+    const bytes = new Uint8Array(16);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        window.crypto.getRandomValues(bytes);
+    } else {
+        bytes.forEach((byte, index) => { bytes[index] = Math.floor(Math.random() * 256); });
+    }
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+})();
 
 // ---- server ---------------------------------------------------------------------------------
 
@@ -868,7 +880,7 @@ function toggleInteract() {
 // first: the builder starts. false: the layout was saved or the draft discarded, so what the
 // server has now is the saved layout. 'renew': only a new address for the preview.
 async function open(first) {
-    const data = await post('open');
+    const data = await post('open', { session });
     target.value = data.target;
     previewUrl = data.preview;
     if (first !== 'renew') {
@@ -1699,7 +1711,7 @@ async function sendDraft() {
     }
     sending = true;
     try {
-        await post('draft', { layout: JSON.stringify(layout.value) });
+        await post('draft', { layout: JSON.stringify(layout.value), session });
         tell({ type: 'refresh' });
         if (sync.value === 'draft' && !again && draftTimer === null) {
             sync.value = '';
@@ -1828,12 +1840,13 @@ async function close() {
     leaving = true;
     window.location.href = config.return;
 }
-// The tab is closed or left some other way: give the lock back and keep the draft.
+// The tab is closed or left some other way: give the lock back and keep the draft. With the
+// session the server does that only while this page still holds the lock (see session above).
 function onPageHide() {
     if (leaving || state.value !== 'ready' || !navigator.sendBeacon) {
         return;
     }
-    navigator.sendBeacon(config.endpoint, fields('close', { keep: 1 }));
+    navigator.sendBeacon(config.endpoint, fields('close', { keep: 1, session }));
 }
 function onBeforeUnload(event) {
     if (!leaving && state.value === 'ready' && (dirty.value || draftTimer !== null || sending)) {
