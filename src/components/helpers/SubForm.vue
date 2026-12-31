@@ -172,14 +172,15 @@ async function deleteItem(index) {
         </draggable>
     </div>
     <div v-else class="position-relative">
-        <div class="position-absolute top-0 end-0">
-            <button type="button" class="as-subform-apply btn btn-sm btn-link" @click.prevent="saveItem"><i class="fa-solid fa-arrow-right me-1"></i>{{ t('ASTROID_MANAGER_APPLY_CHANGES', 'Apply Changes') }}</button>
+        <!-- In a narrow panel the button moves to a line of its own above the tabs. -->
+        <div class="as-subform-head d-flex flex-wrap-reverse border-bottom">
+            <ul class="nav nav-tabs border-bottom-0" :id="`modal-tab-`+element_id" role="tablist">
+                <li v-for="(fieldset, idx) in props.field.input.form.content" :key="fieldset.name" class="nav-item" role="presentation">
+                    <button class="nav-link" :class="{'active' : idx === 0}" :id="fieldset.name+`-tab-`+element_id" data-bs-toggle="tab" :data-bs-target="`#`+fieldset.name+`-tab-pane-`+element_id" type="button" role="tab" aria-selected="true">{{ fieldset.label }}</button>
+                </li>
+            </ul>
+            <button type="button" class="as-subform-apply btn btn-sm btn-link ms-auto" @click.prevent="saveItem"><i class="fa-solid fa-arrow-right me-1"></i>{{ t('ASTROID_MANAGER_APPLY_CHANGES', 'Apply Changes') }}</button>
         </div>
-        <ul class="nav nav-tabs" :id="`modal-tab-`+element_id" role="tablist">
-            <li v-for="(fieldset, idx) in props.field.input.form.content" :key="fieldset.name" class="nav-item" role="presentation">
-                <button class="nav-link" :class="{'active' : idx === 0}" :id="fieldset.name+`-tab-`+element_id" data-bs-toggle="tab" :data-bs-target="`#`+fieldset.name+`-tab-pane-`+element_id" type="button" role="tab" aria-selected="true">{{ fieldset.label }}</button>
-            </li>
-        </ul>
         <div class="tab-content modal-body border border-top-0 p-0" :id="`modal-tab-content-`+element_id">
             <div v-for="(fieldset, idx) in props.field.input.form.content" :key="fieldset.name" class="tab-pane fade p-4" :class="{'show active' : idx === 0}" :id="fieldset.name+`-tab-pane-`+element_id" role="tabpanel" :aria-labelledby="fieldset.name+`-tab`" tabindex="0">
                 <div v-for="(group, gid) in fieldset.childs" :key="gid" :class="`group-`+gid" class="card-body">
